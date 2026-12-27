@@ -42,7 +42,7 @@ export class PortfolioPage {
   render() {
     if (!this.rootEl) return;
 
-    const { about, skills, experience, education, projects, contact } =
+    const { about, skills, experience, education, projects, contact, resume } =
       PORTFOLIO;
     const currentJob = experience.jobs[0];
 
@@ -92,6 +92,7 @@ export class PortfolioPage {
           <a href="#skills">Skills</a>
           <a href="#education">Education</a>
           <a href="#contact">Contact</a>
+          ${resume ? `<a href="${this.escapeHtml(resume)}" target="_blank" rel="noopener noreferrer">Resume &nearr;</a>` : ""}
           <button type="button" class="btn-primary btn-full js-explore-world">
             Explore Interactive World
           </button>
@@ -128,6 +129,26 @@ export class PortfolioPage {
                 </svg>
                 <span>Explore World</span>
               </button>
+              ${
+                resume
+                  ? `
+                <a
+                  href="${this.escapeHtml(resume)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary btn-resume"
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  <span>Resume</span>
+                </a>
+              `
+                  : ""
+              }
             </div>
           </div>
 
@@ -437,6 +458,26 @@ export class PortfolioPage {
                   <a href="mailto:${this.escapeHtml(contact.email)}" class="btn-secondary">
                     Send Email
                   </a>
+                  ${
+                    resume
+                      ? `
+                    <a
+                      href="${this.escapeHtml(resume)}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn-secondary btn-resume"
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                      </svg>
+                      <span>View Resume</span>
+                    </a>
+                  `
+                      : ""
+                  }
                 </div>
 
                 <div class="contact-details-row">

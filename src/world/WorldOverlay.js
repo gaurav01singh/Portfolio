@@ -2,6 +2,7 @@ import { Application } from "pixi.js";
 import { World } from "./World";
 import { Camera } from "../utils/Camera";
 import { assetManager } from "../assets/AssetManager";
+import { PORTFOLIO } from "../data/portfolio";
 
 const DESIGN_WIDTH = 1920;
 const DESIGN_HEIGHT = 1080;
@@ -26,6 +27,7 @@ export class WorldOverlay {
     this.rotateOverlay = document.getElementById("rotate-device-overlay");
     this.rotateDismissBtn = document.getElementById("rotate-dismiss-btn");
     this.backBtn = document.getElementById("world-back-btn");
+    this.resumeBtn = document.getElementById("world-resume-btn");
 
     this.app = null;
     this.world = null;
@@ -43,6 +45,10 @@ export class WorldOverlay {
   }
 
   bindChrome() {
+    if (this.resumeBtn && PORTFOLIO.resume) {
+      this.resumeBtn.href = PORTFOLIO.resume;
+    }
+
     if (this.backBtn) {
       this.backBtn.addEventListener("click", (e) => {
         e.stopPropagation();

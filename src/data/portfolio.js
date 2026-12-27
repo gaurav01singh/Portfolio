@@ -597,4 +597,6 @@ export const PORTFOLIO = {
       full-stack builds — always happy to talk shop.</p>
     `,
   },
+
+  resume: "https://drive.google.com/file/d/13i5g3EPXaPc5BfgBWYaHoU5YwNIoPePU/view?usp=sharing"
 };

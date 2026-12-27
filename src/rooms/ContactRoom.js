@@ -492,18 +492,21 @@ export class ContactRoom extends Room {
     desc.anchor.set(0.5);
     desc.position.set(0, 32);
 
-    // Primary Copy Email button inside card
+    // Primary Copy Email + View Resume buttons inside card
     const btn = new Container();
-    btn.position.set(0, 114);
+    btn.position.set(PORTFOLIO.resume ? -98 : 0, 114);
     btn.eventMode = "static";
     btn.cursor = "pointer";
 
-    const btnBg = new Graphics().roundRect(-124, -22, 248, 44, 22).fill(accent);
+    const btnW = PORTFOLIO.resume ? 186 : 248;
+    const btnBg = new Graphics()
+      .roundRect(-btnW / 2, -22, btnW, 44, 22)
+      .fill(accent);
     const btnTxt = new Text({
-      text: "Copy Email Address",
+      text: PORTFOLIO.resume ? "Copy Email" : "Copy Email Address",
       style: {
         fontFamily: ROOM_FONTS.sans,
-        fontSize: 14,
+        fontSize: 13.5,
         fontWeight: "700",
         fill: 0x101526,
       },
@@ -518,6 +521,36 @@ export class ContactRoom extends Room {
       );
     });
 
+    c.addChild(pill, pillDot, pillTxt, title, desc, btn);
+
+    if (PORTFOLIO.resume) {
+      const rBtn = new Container();
+      rBtn.position.set(98, 114);
+      rBtn.eventMode = "static";
+      rBtn.cursor = "pointer";
+
+      const rBg = new Graphics()
+        .roundRect(-92, -22, 184, 44, 22)
+        .fill({ color: 0x101526, alpha: 0.92 })
+        .stroke({ width: 1.5, color: accent, alpha: 0.85 });
+      const rTxt = new Text({
+        text: "View Resume  ↗",
+        style: {
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 13.5,
+          fontWeight: "700",
+          fill: ROOM_COLORS.textPrimary,
+        },
+      });
+      rTxt.anchor.set(0.5);
+      rBtn.addChild(rBg, rTxt);
+      rBtn.on("pointertap", (e) => {
+        e.stopPropagation();
+        window.open(PORTFOLIO.resume, "_blank", "noopener,noreferrer");
+      });
+      c.addChild(rBtn);
+    }
+
     const cta = new Text({
       text: "Collaboration details  →",
       style: {
@@ -530,7 +563,7 @@ export class ContactRoom extends Room {
     cta.anchor.set(0.5);
     cta.position.set(0, h / 2 - 28);
 
-    c.addChild(pill, pillDot, pillTxt, title, desc, btn, cta);
+    c.addChild(cta);
     return obj;
   }
 
@@ -768,6 +801,35 @@ export class ContactRoom extends Room {
       );
     });
     c.addChild(copyBtn);
+
+    if (PORTFOLIO.resume) {
+      const rBtn = new Container();
+      rBtn.position.set(224, ry + 12);
+      rBtn.eventMode = "static";
+      rBtn.cursor = "pointer";
+      rBtn.addChild(
+        new Graphics()
+          .roundRect(0, 0, 184, 42, 21)
+          .fill({ color: 0x101526, alpha: 0.92 })
+          .stroke({ width: 1.5, color: ROOM_COLORS.amber, alpha: 0.85 }),
+      );
+      const rTxt = new Text({
+        text: "View Resume  ↗",
+        style: {
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 14,
+          fontWeight: "700",
+          fill: ROOM_COLORS.amber,
+        },
+      });
+      rTxt.anchor.set(0.5);
+      rTxt.position.set(92, 21);
+      rBtn.addChild(rTxt);
+      rBtn.on("pointertap", () => {
+        window.open(PORTFOLIO.resume, "_blank", "noopener,noreferrer");
+      });
+      c.addChild(rBtn);
+    }
 
     this.showInspector({
       title: "Direct Contact",
