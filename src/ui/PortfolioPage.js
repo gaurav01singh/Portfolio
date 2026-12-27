@@ -129,8 +129,9 @@ export class PortfolioPage {
                 </svg>
                 <span>Explore World</span>
               </button>
-              ${resume
-        ? `
+              ${
+                resume
+                  ? `
                 <a
                   href="${this.escapeHtml(resume)}"
                   target="_blank"
@@ -146,8 +147,8 @@ export class PortfolioPage {
                   <span>Resume</span>
                 </a>
               `
-        : ""
-      }
+                  : ""
+              }
             </div>
           </div>
 
@@ -223,10 +224,10 @@ export class PortfolioPage {
 
               <ol class="metro-stops" id="metro-stops">
                 ${experience.jobs
-        .map((job, idx) => {
-          const side = idx % 2 === 0 ? "is-left" : "is-right";
-          const accent = this.toCssHex(job.color);
-          return `
+                  .map((job, idx) => {
+                    const side = idx % 2 === 0 ? "is-left" : "is-right";
+                    const accent = this.toCssHex(job.color);
+                    return `
                   <li
                     class="metro-stop ${side} ${idx % 2 === 0 ? "enter-from-left" : "enter-from-right"}"
                     data-station-index="${idx}"
@@ -278,8 +279,8 @@ export class PortfolioPage {
                     </article>
                   </li>
                 `;
-        })
-        .join("")}
+                  })
+                  .join("")}
               </ol>
             </div>
           </div>
@@ -350,14 +351,14 @@ export class PortfolioPage {
 
             <div class="skills-grid">
               ${skills.groups
-        .map(
-          (group, gIdx) => `
+                .map(
+                  (group, gIdx) => `
                 <div class="skill-group-card reveal" style="--delay: ${gIdx * 55}ms">
                   <h3 class="skill-group-title">${this.escapeHtml(group.category)}</h3>
                   <div class="skill-chip-list">
                     ${group.nodes
-              .map(
-                (node, nIdx) => `
+                      .map(
+                        (node, nIdx) => `
                       <button
                         type="button"
                         class="skill-node-btn ${gIdx === 0 && nIdx === 0 ? "is-selected" : ""}"
@@ -367,13 +368,13 @@ export class PortfolioPage {
                         ${this.escapeHtml(node.name)}
                       </button>
                     `,
-              )
-              .join("")}
+                      )
+                      .join("")}
                   </div>
                 </div>
               `,
-        )
-        .join("")}
+                )
+                .join("")}
             </div>
           </div>
         </section>
@@ -401,22 +402,22 @@ export class PortfolioPage {
                 <h4 class="edu-subhead">Relevant Coursework</h4>
                 <div class="coursework-grid">
                   ${education.coursework
-        .map(
-          (c) => `
+                    .map(
+                      (c) => `
                     <div class="coursework-pill" title="${this.escapeHtml(c.desc)}">
                       <span class="cw-tag">${this.escapeHtml(c.tag)}</span>
                       <span class="cw-name">${this.escapeHtml(c.name)}</span>
                     </div>
                   `,
-        )
-        .join("")}
+                    )
+                    .join("")}
                 </div>
               </article>
 
               <div class="certs-column">
                 ${education.certificates
-        .map(
-          (cert, idx) => `
+                  .map(
+                    (cert, idx) => `
                   <article class="edu-card cert-card reveal" style="--delay: ${(idx + 1) * 70}ms">
                     <div class="edu-card-meta">
                       <span class="cert-eyebrow">Certificate</span>
@@ -427,8 +428,8 @@ export class PortfolioPage {
                     <p class="edu-desc">${this.escapeHtml(cert.desc)}</p>
                   </article>
                 `,
-        )
-        .join("")}
+                  )
+                  .join("")}
               </div>
             </div>
           </div>
@@ -457,8 +458,9 @@ export class PortfolioPage {
                   <a href="mailto:${this.escapeHtml(contact.email)}" class="btn-secondary">
                     Send Email
                   </a>
-                  ${resume
-        ? `
+                  ${
+                    resume
+                      ? `
                     <a
                       href="${this.escapeHtml(resume)}"
                       target="_blank"
@@ -474,8 +476,8 @@ export class PortfolioPage {
                       <span>View Resume</span>
                     </a>
                   `
-        : ""
-      }
+                      : ""
+                  }
                 </div>
 
                 <div class="contact-details-row">
@@ -488,15 +490,15 @@ export class PortfolioPage {
                     <span>${this.escapeHtml(contact.location)}</span>
                   </div>
                   ${contact.socials
-        .map(
-          (s) => `
+                    .map(
+                      (s) => `
                     <div class="contact-detail">
                       <span class="detail-label">${this.escapeHtml(s.name)}</span>
                       <a href="${this.escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${this.escapeHtml(s.handle)} &nearr;</a>
                     </div>
                   `,
-        )
-        .join("")}
+                    )
+                    .join("")}
                 </div>
               </div>
 
@@ -881,8 +883,8 @@ export class PortfolioPage {
       this.activeFilter === "ALL"
         ? all
         : all.filter(
-          (p) => (p.engine || "").toUpperCase() === this.activeFilter,
-        );
+            (p) => (p.engine || "").toUpperCase() === this.activeFilter,
+          );
 
     // Put the flagship Dungeon Generator first when showing All or Unity
     const ordered = [...filtered].sort((a, b) => {
@@ -941,12 +943,12 @@ export class PortfolioPage {
               <p class="project-summary">${this.escapeHtml(summary)}</p>
               <div class="chip-row">
                 ${proj.stack
-            .slice(0, maxChips)
-            .map(
-              (s) =>
-                `<span class="soft-chip">${this.escapeHtml(s)}</span>`,
-            )
-            .join("")}
+                  .slice(0, maxChips)
+                  .map(
+                    (s) =>
+                      `<span class="soft-chip">${this.escapeHtml(s)}</span>`,
+                  )
+                  .join("")}
               </div>
               <span class="project-card-cta">
                 <span>Open project page</span>
