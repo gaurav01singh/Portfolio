@@ -598,5 +598,6 @@ export const PORTFOLIO = {
     `,
   },
 
-  resume: "https://drive.google.com/file/d/13i5g3EPXaPc5BfgBWYaHoU5YwNIoPePU/view?usp=sharing"
+  resume:
+    "https://drive.google.com/file/d/13i5g3EPXaPc5BfgBWYaHoU5YwNIoPePU/view?usp=sharing",
 };

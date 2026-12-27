@@ -72,4 +72,3 @@ export class House extends Container {
     this.addChild(plate, label);
   }
 }
-
