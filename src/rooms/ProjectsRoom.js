@@ -9,7 +9,7 @@ export class ProjectsRoom extends Room {
   constructor(app) {
     super(app, {
       accentColor: PORTFOLIO.projects.accentColor ?? 0x38bdf8,
-      title: "Alpine Summit · Projects & Game Lab",
+      title: "Projects · Game Lab",
       type: "Showcase",
       icon: "",
     });
@@ -38,34 +38,16 @@ export class ProjectsRoom extends Room {
     }
 
     // ============================================
-    // 1. SKY GRADIENT, CELESTIAL MOON & STARS
+    // 1. SMOOTH TWILIGHT ALPINE SKY, MOON & STARS
     // ============================================
-    const skyGfx = new Graphics();
-
-    // Multi-stop Twilight Alpine Sky Gradient Bands
-    const skyStops = [
-      { y: 0, color: 0x080e1a },
-      { y: floorY * 0.18, color: 0x121b33 },
-      { y: floorY * 0.38, color: 0x1e274a },
-      { y: floorY * 0.58, color: 0x353158 },
-      { y: floorY * 0.74, color: 0x663f60 },
-      { y: floorY * 0.88, color: 0xa85663 },
-      { y: floorY, color: 0xf59868 },
-    ];
-
-    for (let i = 0; i < skyStops.length - 1; i++) {
-      const top = skyStops[i];
-      const bot = skyStops[i + 1];
-      const bandH = bot.y - top.y;
-      const subSteps = 6;
-      for (let s = 0; s < subSteps; s++) {
-        const t = s / subSteps;
-        const cy = top.y + t * bandH;
-        const ch = bandH / subSteps + 1;
-        const color = this.interpolateColor(top.color, bot.color, t);
-        skyGfx.rect(0, cy, rw, ch).fill(color);
-      }
-    }
+    const skyGfx = this.createSmoothGradientRect(0, 0, rw, floorY + 2, [
+      [0, "#0b1021"],
+      [0.24, "#151d38"],
+      [0.48, "#292852"],
+      [0.7, "#5e3c60"],
+      [0.86, "#a65c5c"],
+      [1, "#e89866"],
+    ]);
     this.backgroundLayer.addChild(skyGfx);
 
     // Glowing Crescent Moon & Ambient Twilight Halo
@@ -80,9 +62,9 @@ export class ProjectsRoom extends Room {
     moonHalo.circle(0, 0, 32).fill({ color: 0xfff3d4, alpha: 0.18 });
 
     const moonBody = new Graphics();
-    moonBody.circle(0, 0, 22).fill(0xfffae6);
-    // Dark silhouette crescent cutout
-    moonBody.circle(7, -5, 18).fill(0x182038);
+    moonBody.circle(0, 0, 22).fill(0xfff1d6);
+    // Dusk silhouette crescent cutout matching sky zenith
+    moonBody.circle(7, -5, 18).fill(0x131932);
 
     moonContainer.addChild(moonHalo, moonBody);
     this.backgroundLayer.addChild(moonContainer);
@@ -325,13 +307,14 @@ export class ProjectsRoom extends Room {
             : 2;
 
     const gridW =
-      cols === 3 ? Math.min(rw * 0.94, 1680) : Math.min(rw * 0.92, 1560);
-    const colGap = cols === 3 ? 24 : 36;
+      cols === 3 ? Math.min(rw * 0.94, 1740) : Math.min(rw * 0.92, 1580);
+    const colGap = cols === 3 ? 28 : 36;
     const cardW = (gridW - (cols - 1) * colGap) / cols;
-    const cardH = cols === 3 ? 255 : 260;
-    const rowGap = cols === 3 ? 24 : 28;
+    const cardH = cols === 3 ? 258 : 264;
+    const rowGap = cols === 3 ? 28 : 30;
 
-    const startY = 80 + cardH / 2;
+    // Comfortably clear the top Fast Travel bar + room HUD banner
+    const startY = 178 + cardH / 2;
 
     this.projects.forEach((proj, idx) => {
       const col = idx % cols;
@@ -403,7 +386,7 @@ export class ProjectsRoom extends Room {
           screenH;
         if (tw <= 1 || th <= 1) return;
 
-        const scale = Math.min(1, screenW / tw, screenH / th);
+        const scale = Math.max(screenW / tw, screenH / th);
         const fitW = tw * scale;
         const fitH = th * scale;
 

@@ -1,178 +1,100 @@
 import { Container, Graphics } from "pixi.js";
 
+/**
+ * PoleLight (Atmospheric Dusk Edition)
+ * Sleek wrought-iron streetlamp with layered warm amber halo and ground pool.
+ */
 export class PoleLight extends Container {
-  constructor(height = 290) {
+  constructor(height = 280) {
     super();
 
     this.poleHeight = height;
-
     this.build();
   }
 
-  shade(hex, amount) {
-    const r = (hex >> 16) & 255;
-    const g = (hex >> 8) & 255;
-    const b = hex & 255;
-
-    const mix = (c) => {
-      const target = amount < 0 ? 0 : 255;
-      return Math.round(c + (target - c) * Math.abs(amount));
-    };
-
-    return (mix(r) << 16) | (mix(g) << 8) | mix(b);
-  }
-
   build() {
-    const poleColor = 0x707070;
-    const shadow = this.shade(poleColor, -0.35);
+    const iron = 0x252438;
+    const ironLight = 0x3b3854;
+    const lampX = 28;
+    const lampY = -this.poleHeight + 30;
 
-    //==============================
-    // GROUND GLOW
-    //==============================
-
+    // Warm ground pool glow
     const glowGround = new Graphics();
-
-    glowGround.ellipse(20, 0, 60, 14).fill({
-      color: 0xffeaa0,
-      alpha: 0.45,
+    glowGround.ellipse(lampX, 8, 92, 18).fill({
+      color: 0xf5a962,
+      alpha: 0.14,
     });
-
-    glowGround.ellipse(20, 0, 38, 8).fill({
-      color: 0xfff7d6,
-      alpha: 0.55,
+    glowGround.ellipse(lampX, 8, 52, 10).fill({
+      color: 0xfbe3b5,
+      alpha: 0.24,
     });
-
     this.addChild(glowGround);
 
-    //==============================
-    // LIGHT GLOW
-    //==============================
+    // Soft downward light cone
+    const cone = new Graphics();
+    cone
+      .moveTo(lampX - 10, lampY + 4)
+      .lineTo(lampX + 10, lampY + 4)
+      .lineTo(lampX + 76, 10)
+      .lineTo(lampX - 56, 10)
+      .closePath()
+      .fill({ color: 0xf5a962, alpha: 0.055 });
+    this.addChild(cone);
 
+    // Multi-layered amber lantern halo
     const glow = new Graphics();
-
-    glow.circle(25, -this.poleHeight + 30, 44).fill({
-      color: 0xfff5bf,
-      alpha: 0.22,
-    });
-
-    glow.circle(25, -this.poleHeight + 30, 26).fill({
-      color: 0xfff5bf,
-      alpha: 0.38,
-    });
-
-    glow.circle(25, -this.poleHeight + 30, 12).fill({
-      color: 0xffffff,
-      alpha: 0.6,
-    });
-
+    glow.circle(lampX, lampY, 68).fill({ color: 0xf5a962, alpha: 0.09 });
+    glow.circle(lampX, lampY, 42).fill({ color: 0xfbe3b5, alpha: 0.18 });
+    glow.circle(lampX, lampY, 20).fill({ color: 0xffe8c2, alpha: 0.36 });
     this.addChild(glow);
 
-    //==============================
-    // POLE
-    //==============================
-
+    // Wrought-iron post & curved arm
     const pole = new Graphics();
 
-    // Base
+    // Base shadow
+    pole.ellipse(0, 2, 16, 4).fill({ color: 0x090b16, alpha: 0.45 });
 
-    pole.roundRect(-12, -10, 24, 10, 4).fill(0x454545).stroke({
-      width: 4,
-      color: 0x111111,
-    });
+    // Flared base
+    pole.roundRect(-10, -14, 20, 14, 5).fill(iron);
+    pole.roundRect(-7, -26, 14, 14, 4).fill(iron);
 
-    // Pole
-
+    // Main slim shaft
     pole
+      .roundRect(-3.5, -this.poleHeight, 7, this.poleHeight - 10, 3.5)
+      .fill(iron);
 
-      .roundRect(-4, -this.poleHeight, 8, this.poleHeight, 4)
-      .fill(poleColor)
-      .stroke({
-        width: 4,
-        color: 0x111111,
-      });
-
-    // Comic shadow
-
-    pole.rect(0, -this.poleHeight, 4, this.poleHeight).fill(shadow);
-
-    // Highlight
-
-    pole.rect(-3, -this.poleHeight + 4, 2, this.poleHeight - 8).fill({
-      color: 0xffffff,
-      alpha: 0.18,
-    });
-
-    //==============================
-    // ARM
-    //==============================
-
+    // Subtle rim highlight catching sky
     pole
+      .rect(-2, -this.poleHeight + 4, 1.5, this.poleHeight - 24)
+      .fill({ color: ironLight, alpha: 0.65 });
 
-      .moveTo(0, -this.poleHeight + 18)
-
+    // Curved gooseneck arm
+    pole
+      .moveTo(0, -this.poleHeight + 16)
       .bezierCurveTo(
-        12,
+        10,
+        -this.poleHeight + 4,
+        24,
         -this.poleHeight + 10,
-
-        22,
-        -this.poleHeight + 16,
-
-        28,
-        -this.poleHeight + 30,
+        lampX,
+        lampY - 6,
       )
+      .stroke({ width: 5, color: iron, cap: "round" });
 
-      .stroke({
-        width: 6,
-        color: poleColor,
-        cap: "round",
-      });
-
-    //==============================
-    // LAMP
-    //==============================
-
+    // Lantern cap
     pole
+      .moveTo(lampX - 12, lampY - 2)
+      .lineTo(lampX, lampY - 12)
+      .lineTo(lampX + 12, lampY - 2)
+      .closePath()
+      .fill(iron);
 
-      .roundRect(18, -this.poleHeight + 22, 18, 10, 4)
+    // Warm glass lantern bulb
+    pole.roundRect(lampX - 7, lampY - 2, 14, 10, 4).fill(0xffe4b3);
+    pole.circle(lampX, lampY + 3, 4).fill(0xfff7e6);
 
-      .fill(0x444444)
-
-      .stroke({
-        width: 4,
-        color: 0x111111,
-      });
-
-    // Lamp underside
-
-    pole
-
-      .circle(27, -this.poleHeight + 34, 5)
-
-      .fill(0xffe784)
-
-      .stroke({
-        width: 2,
-        color: 0x111111,
-      });
-
-    //==============================
-    // BOLTS
-    //==============================
-
-    pole.circle(0, -8, 2).fill(0xdddddd);
-
-    pole.circle(0, -22, 2).fill(0xdddddd);
-
-    pole.circle(0, -36, 2).fill(0xdddddd);
-
-    //==============================
-    // BASE SHADOW
-    //==============================
-
-    pole.ellipse(0, 2, 16, 4).fill({
-      color: 0x000000,
-      alpha: 0.2,
-    });
+    // Tiny rim base on lantern
+    pole.roundRect(lampX - 9, lampY + 7, 18, 3, 1.5).fill(iron);
 
     this.addChild(pole);
   }

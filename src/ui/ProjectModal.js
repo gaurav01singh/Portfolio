@@ -113,6 +113,13 @@ export class ProjectModal {
 
             <!-- Action Buttons -->
             <div class="project-modal-actions" id="modal-actions-row">
+              <button type="button" id="modal-details-btn" class="modal-details-btn">
+                <span>See Full Details</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path>
+                </svg>
+              </button>
               <a id="modal-live-link" class="modal-primary-btn" href="#" target="_blank" rel="noopener noreferrer">
                 <span>LAUNCH PROJECT / LIVE DEMO</span>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -155,6 +162,20 @@ export class ProjectModal {
 
     const nextBtn = modal.querySelector("#modal-next-btn");
     nextBtn.addEventListener("click", () => this.nextImage());
+
+    const detailsBtn = modal.querySelector("#modal-details-btn");
+    if (detailsBtn) {
+      detailsBtn.addEventListener("click", () => {
+        if (!this.currentProject || !this.currentProject.id) return;
+        const targetId = this.currentProject.id;
+        this.close();
+        window.dispatchEvent(
+          new window.CustomEvent("open-project-detail", {
+            detail: { id: targetId },
+          }),
+        );
+      });
+    }
   }
 
   open(project, onClose = null) {
@@ -256,6 +277,7 @@ export class ProjectModal {
     this.modalEl.classList.add("active");
     this.modalEl.setAttribute("aria-hidden", "false");
     this.isOpen = true;
+    document.body.classList.add("modal-open");
 
     window.addEventListener("keydown", this.handleKeyDown);
   }
@@ -336,6 +358,7 @@ export class ProjectModal {
       this.modalEl.classList.remove("active");
       this.modalEl.setAttribute("aria-hidden", "true");
     }
+    document.body.classList.remove("modal-open");
 
     if (typeof this.onCloseCallback === "function") {
       this.onCloseCallback();

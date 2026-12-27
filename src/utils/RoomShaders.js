@@ -69,13 +69,13 @@ export function createExperienceShader() {
         
         vec4 color = texture(uTexture, waterUv);
         
-        // Tropical sunlight caustics and aquatic turquoise shimmer
-        float caustics = sin(uv.x * 35.0 + uTime * 2.5) * sin(uv.y * 25.0 - uTime * 1.8) * 0.035 * smoothstep(0.3, 0.8, uv.y);
-        vec3 sunGlow = vec3(0.04, 0.14, 0.2) * (sin(uTime * 1.2 + uv.x * 3.0) * 0.5 + 0.5) * 0.2;
+        // Tropical dusk sunlight caustics and warm golden shimmer
+        float caustics = sin(uv.x * 32.0 + uTime * 2.0) * sin(uv.y * 22.0 - uTime * 1.4) * 0.022 * smoothstep(0.35, 0.85, uv.y);
+        vec3 sunGlow = vec3(0.14, 0.08, 0.05) * (sin(uTime * 1.0 + uv.x * 2.6) * 0.5 + 0.5) * 0.14;
         
-        // Soft vignette
+        // Soft dusk vignette
         vec2 center = uv - 0.5;
-        float vig = 1.0 - dot(center, center) * 0.2;
+        float vig = 1.0 - dot(center, center) * 0.24;
         
         finalColor = vec4((color.rgb + caustics + sunGlow) * vig, color.a);
       }
@@ -249,13 +249,13 @@ export function createContactShader() {
       void main(void) {
         vec2 uv = vTextureCoord;
         
-        // Twilight skyline atmospheric heat ripple
-        float heat = sin(uv.y * 24.0 + uTime * 2.0) * 0.0018;
+        // Subtle twilight horizon warmth shimmer
+        float heat = sin(uv.y * 18.0 + uTime * 1.6) * 0.0009;
         vec4 color = texture(uTexture, uv + vec2(heat, 0.0));
         
-        // Sunset pink/rose evening shimmer
-        float sunsetGlow = sin(uTime * 1.1 + uv.y * 3.0) * 0.5 + 0.5;
-        vec3 twilightTint = vec3(0.2, 0.06, 0.15) * sunsetGlow * 0.12;
+        // Soft warm dusk amber/rose evening shimmer
+        float sunsetGlow = sin(uTime * 0.9 + uv.y * 2.5) * 0.5 + 0.5;
+        vec3 twilightTint = vec3(0.16, 0.08, 0.06) * sunsetGlow * 0.09;
         
         finalColor = vec4(color.rgb + twilightTint, color.a);
       }

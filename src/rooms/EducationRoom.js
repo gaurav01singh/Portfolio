@@ -1,14 +1,20 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { Room } from "./Room";
+import { Room, ROOM_COLORS, ROOM_FONTS } from "./Room";
 import { Spring } from "../utils/Juice";
 import { PORTFOLIO } from "../data/portfolio";
 import { createEducationShader } from "../utils/RoomShaders";
 
+/**
+ * EducationRoom — Celestial Library & Dusk Archive
+ * Rich twilight conservatory architecture with arched starry windows,
+ * background bookshelves, golden uplight beams, floating dust motes,
+ * visible orbital astrolabe rings, and three ultra-readable dusk cards.
+ */
 export class EducationRoom extends Room {
   constructor(app) {
     super(app, {
-      accentColor: PORTFOLIO.education.accentColor ?? 0x9775fa,
-      title: "Digital Knowledge Archive",
+      accentColor: ROOM_COLORS.lavender,
+      title: "Education · Archive",
       type: "Archive",
       icon: "",
     });
@@ -17,493 +23,707 @@ export class EducationRoom extends Room {
   buildRoom() {
     const rw = this.roomWidth;
     const rh = this.roomHeight;
-    const floorY = rh * 0.76;
+    const floorY = rh * 0.8;
 
     this.degree = PORTFOLIO.education.degree || {};
     this.coursework = PORTFOLIO.education.coursework || [];
     this.certificates = PORTFOLIO.education.certificates || [];
+    this.dustMotes = [];
+    this.stars = [];
 
-    // Attach Celestial Knowledge Nebula Shader
+    // Subtle cosmic nebula shader
     this.shaderFilter = createEducationShader();
     if (this.shaderFilter) {
       this.backgroundLayer.filters = [this.shaderFilter];
     }
 
-    // ============================================
-    // 1. BACKGROUND: VAULT WALL & HOLOGRAPHIC RAYS
-    // ============================================
-    const wall = new Graphics();
-    wall.rect(0, 0, rw, floorY).fill(0x0c0b16);
+    // 1. Atmospheric Dusk Library Background
+    this.buildArchitecture(rw, rh, floorY);
 
-    for (let ax = rw * 0.1; ax < rw * 0.9; ax += 140) {
-      wall
-        .moveTo(ax, floorY)
-        .lineTo(ax, 60)
-        .bezierCurveTo(ax, 20, ax + 100, 20, ax + 100, 60)
-        .lineTo(ax + 100, floorY)
-        .stroke({ width: 1.5, color: 0x241b38, alpha: 0.6 });
-    }
-
-    this.backgroundLayer.addChild(wall);
-
-    // ============================================
-    // 2. CENTRAL DEGREE KNOWLEDGE CORE OBJECT
-    // ============================================
-    const degCenterX = rw * 0.5;
-    const degCenterY = floorY * 0.44;
-    this.degreeCenterX = degCenterX;
-    this.degreeCenterY = degCenterY;
-
+    // 2. Visible Rotating Astrolabe Rings behind Degree centerpiece
+    this.degreeCenterX = rw * 0.5;
+    this.degreeCenterY = 444;
     this.archiveRingsGfx = new Graphics();
     this.furnitureLayer.addChild(this.archiveRingsGfx);
 
-    const floor = new Graphics();
-    floor.rect(0, floorY, rw, rh - floorY).fill(0x131020);
+    // 3. Floor & Reading Hall Carpet
+    this.buildFloor(rw, rh, floorY);
 
-    for (let fx = 0; fx < rw; fx += 80) {
+    // 4. Three Balanced, Ultra-Readable Dusk Showcase Cards
+    const cardGap = 32;
+    const totalW = Math.min(rw - 120, 1580);
+    const sideW = Math.min(450, (totalW - cardGap * 2) * 0.31);
+    const centerW = Math.min(540, totalW - sideW * 2 - cardGap * 2);
+    const cardH = 384;
+    const centerH = 420;
+    const centerY = 444;
+    const sideY = centerY + 12;
+
+    const leftX = rw * 0.5 - centerW / 2 - cardGap - sideW / 2;
+    const rightX = rw * 0.5 + centerW / 2 + cardGap + sideW / 2;
+
+    this.courseObject = this.buildCourseworkCard(leftX, sideY, sideW, cardH);
+    this.degreeObject = this.buildDegreeCard(
+      rw * 0.5,
+      centerY,
+      centerW,
+      centerH,
+    );
+    this.certObject = this.buildCertificatesCard(rightX, sideY, sideW, cardH);
+
+    this.furnitureLayer.addChild(
+      this.courseObject.container,
+      this.degreeObject.container,
+      this.certObject.container,
+    );
+
+    // 5. Gently Rising Golden Library Dust Motes
+    this.buildDustMotes(rw, rh, floorY);
+  }
+
+  buildArchitecture(rw, rh, floorY) {
+    const wall = this.createSmoothGradientRect(0, 0, rw, floorY + 2, [
+      [0, "#0d1122"],
+      [0.38, "#181c38"],
+      [0.74, "#292244"],
+      [1, "#3f2e4e"],
+    ]);
+    this.backgroundLayer.addChild(wall);
+
+    // Three tall arched twilight windows looking out at stars
+    const windowXs = [rw * 0.16, rw * 0.5, rw * 0.84];
+    const winW = 240;
+    const winH = floorY - 120;
+    const winTop = 100;
+
+    windowXs.forEach((wx, idx) => {
+      const winG = new Graphics();
+
+      // Soft warm glow behind arch
+      winG
+        .roundRect(wx - winW / 2 - 12, winTop - 12, winW + 24, winH + 14, 130)
+        .fill({ color: ROOM_COLORS.amber, alpha: 0.04 });
+
+      // Deep dusk sky glass pane
+      winG
+        .roundRect(wx - winW / 2, winTop, winW, winH, 120)
+        .fill({ color: 0x0f162e, alpha: 0.92 })
+        .stroke({ width: 3, color: 0x3b3559 });
+
+      // Subtle warm horizon glow at bottom of window
+      winG
+        .roundRect(wx - winW / 2 + 8, floorY - 170, winW - 16, 150, 12)
+        .fill({ color: 0xa65d4b, alpha: 0.18 });
+
+      // Arch mullions
+      winG
+        .moveTo(wx, winTop + 4)
+        .lineTo(wx, floorY - 20)
+        .stroke({ width: 2, color: 0x2b2845 });
+      [winTop + 170, winTop + 310, winTop + 450].forEach((my) => {
+        if (my < floorY - 24) {
+          winG
+            .moveTo(wx - winW / 2 + 4, my)
+            .lineTo(wx + winW / 2 - 4, my)
+            .stroke({ width: 1.5, color: 0x2b2845 });
+        }
+      });
+
+      // Tiny twinkling stars visible inside each window
+      for (let s = 0; s < 10; s++) {
+        const star = new Graphics();
+        const sr = 0.9 + Math.random() * 1.3;
+        star.circle(0, 0, sr).fill({ color: 0xffe8c2, alpha: 0.75 });
+        star.x = wx + (Math.random() - 0.5) * (winW - 44);
+        star.y = winTop + 48 + Math.random() * (winH * 0.55);
+        star.baseAlpha = 0.35 + Math.random() * 0.55;
+        star.phase = Math.random() * Math.PI * 2;
+        this.stars.push(star);
+        winG.addChild(star);
+      }
+
+      // Crescent moon visible through center arch
+      if (idx === 1) {
+        winG
+          .circle(wx + 48, winTop + 88, 22)
+          .fill({ color: 0xffe8c2, alpha: 0.14 });
+        winG.circle(wx + 48, winTop + 88, 12).fill(0xfff1d6);
+        winG.circle(wx + 53, winTop + 84, 10).fill(0x0f162e);
+      }
+
+      // Soft warm uplight cone washing the stone arch
+      const beam = new Graphics();
+      beam
+        .moveTo(wx - 45, floorY)
+        .lineTo(wx + 45, floorY)
+        .lineTo(wx + 110, 40)
+        .lineTo(wx - 110, 40)
+        .closePath()
+        .fill({
+          color: idx === 1 ? ROOM_COLORS.lavender : ROOM_COLORS.amber,
+          alpha: 0.035,
+        });
+
+      this.backgroundLayer.addChild(beam, winG);
+    });
+
+    // Fluted library pillars & cozy recessed bookshelves between windows
+    const shelfSpots = [rw * 0.33, rw * 0.67];
+    const spineColors = [0x4f446b, 0x5c3e5e, 0x3b4d66, 0x6b4d44, 0x365252];
+
+    shelfSpots.forEach((sx) => {
+      const shelf = new Graphics();
+      const sw = 152;
+      const sh = floorY - 170;
+      const top = 150;
+
+      // Dark mahogany bookshelf frame
+      shelf
+        .roundRect(sx - sw / 2, top, sw, sh, 6)
+        .fill({ color: 0x151428, alpha: 0.92 })
+        .stroke({ width: 2, color: 0x2f2847 });
+
+      // Shelf ledges & colorful muted book spines
+      for (let ly = top + 58; ly < floorY - 30; ly += 66) {
+        shelf.rect(sx - sw / 2 + 6, ly, sw - 12, 4).fill(0x2e2745);
+        let bx = sx - sw / 2 + 12;
+        while (bx < sx + sw / 2 - 22) {
+          const bw = 8 + Math.floor(Math.random() * 8);
+          const bh = 28 + Math.floor(Math.random() * 20);
+          const col =
+            spineColors[Math.floor(Math.random() * spineColors.length)];
+          shelf
+            .roundRect(bx, ly - bh, bw, bh, 1.5)
+            .fill({ color: col, alpha: 0.72 });
+          bx += bw + 3;
+        }
+      }
+
+      // Tiny warm brass library lamp perched at top
+      shelf
+        .circle(sx, top - 6, 22)
+        .fill({ color: ROOM_COLORS.amber, alpha: 0.12 });
+      shelf.roundRect(sx - 18, top - 4, 36, 6, 3).fill(ROOM_COLORS.amber);
+
+      this.backgroundLayer.addChild(shelf);
+    });
+  }
+
+  buildFloor(rw, rh, floorY) {
+    const floor = new Graphics();
+    floor.rect(0, floorY, rw, rh - floorY).fill(0x13192d);
+    floor
+      .rect(0, floorY, rw, 2.5)
+      .fill({ color: ROOM_COLORS.amber, alpha: 0.34 });
+
+    // Subtle stone perspective seams
+    for (let fx = 0; fx < rw; fx += 96) {
       floor
         .moveTo(fx, floorY)
-        .lineTo(fx - 50, rh)
-        .stroke({ width: 1.5, color: 0x201a35, alpha: 0.8 });
+        .lineTo(fx - 48, rh)
+        .stroke({ width: 1.5, color: 0x1e2540, alpha: 0.75 });
     }
 
+    // Center plum-gold woven runner leading to the Degree archive
+    const rTopW = 260;
+    const rBotW = 540;
+    floor
+      .moveTo(rw / 2 - rTopW / 2, floorY)
+      .lineTo(rw / 2 + rTopW / 2, floorY)
+      .lineTo(rw / 2 + rBotW / 2, rh)
+      .lineTo(rw / 2 - rBotW / 2, rh)
+      .closePath()
+      .fill({ color: 0x2c2240, alpha: 0.72 });
+    floor
+      .moveTo(rw / 2 - rTopW / 2 + 12, floorY)
+      .lineTo(rw / 2 - rBotW / 2 + 24, rh)
+      .stroke({ width: 2, color: ROOM_COLORS.amber, alpha: 0.32 });
+    floor
+      .moveTo(rw / 2 + rTopW / 2 - 12, floorY)
+      .lineTo(rw / 2 + rBotW / 2 - 24, rh)
+      .stroke({ width: 2, color: ROOM_COLORS.amber, alpha: 0.32 });
+
     this.foregroundLayer.addChild(floor);
+  }
 
-    const degW = 480;
-    const degH = 320;
-    const degX = degCenterX;
-    const degY = degCenterY;
+  buildDustMotes(rw, rh, floorY) {
+    for (let i = 0; i < 28; i++) {
+      const m = new Graphics();
+      const r = 1.2 + Math.random() * 1.8;
+      m.circle(0, 0, r * 2.4).fill({ color: ROOM_COLORS.amber, alpha: 0.14 });
+      m.circle(0, 0, r).fill({ color: 0xffe8c2, alpha: 0.78 });
+      m.x = Math.random() * rw;
+      m.y = 120 + Math.random() * (floorY - 140);
+      m.vy = 0.18 + Math.random() * 0.22;
+      m.phase = Math.random() * Math.PI * 2;
+      this.dustMotes.push(m);
+      this.ambientLightLayer.addChild(m);
+    }
+  }
 
-    const degCont = new Container();
-    degCont.position.set(degX, degY);
-    degCont.eventMode = "static";
-    degCont.cursor = "pointer";
+  makeInteractiveCard(x, y, w, h, accent, onTap) {
+    const cont = new Container();
+    cont.position.set(x, y);
+    cont.eventMode = "static";
+    cont.cursor = "pointer";
 
-    const degSpring = new Spring(1.0, 240, 14);
+    const spring = new Spring(1.0, 240, 15);
+    const shadow = new Graphics()
+      .roundRect(-w / 2 + 6, -h / 2 + 10, w, h, 20)
+      .fill({ color: 0x060812, alpha: 0.56 });
 
-    const dShadow = new Graphics()
-      .roundRect(-degW / 2 + 8, -degH / 2 + 10, degW, degH, 16)
-      .fill({ color: 0x000000, alpha: 0.65 });
+    const bg = new Graphics();
+    const paint = (hovered) => {
+      bg.clear()
+        .roundRect(-w / 2, -h / 2, w, h, 20)
+        .fill({
+          color: hovered ? ROOM_COLORS.surfaceHover : ROOM_COLORS.surface,
+          alpha: 0.94,
+        })
+        .stroke({
+          width: hovered ? 2.2 : 1.5,
+          color: accent,
+          alpha: hovered ? 0.95 : 0.52,
+        });
+    };
+    paint(false);
 
-    const dBg = new Graphics()
-      .roundRect(-degW / 2, -degH / 2, degW, degH, 16)
-      .fill(0x100e20)
-      .stroke({ width: 3, color: 0x9775fa });
+    const topAccent = new Graphics()
+      .roundRect(-w / 2 + 32, -h / 2, w - 64, 3, 2)
+      .fill({ color: accent, alpha: 0.9 });
 
-    const dStripe = new Graphics()
-      .roundRect(-degW / 2, -degH / 2, degW, 6, 3)
-      .fill(0x9775fa);
+    cont.addChild(shadow, bg, topAccent);
 
-    const dTitle = new Text({
-      text: "B.TECH IN COMPUTER SCIENCE\n& ENGINEERING",
+    cont.on("pointerover", () => {
+      spring.target = 1.035;
+      paint(true);
+    });
+    cont.on("pointerout", () => {
+      spring.target = 1.0;
+      paint(false);
+    });
+    cont.on("pointerdown", () => {
+      spring.set(0.97);
+    });
+    cont.on("pointertap", onTap);
+
+    return { container: cont, spring };
+  }
+
+  buildDegreeCard(x, y, w, h) {
+    const accent = ROOM_COLORS.lavender;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectDegree(),
+    );
+    const c = obj.container;
+
+    // Eyebrow badge
+    const badge = new Graphics()
+      .roundRect(-92, -h / 2 + 28, 184, 28, 14)
+      .fill({ color: accent, alpha: 0.16 })
+      .stroke({ width: 1, color: accent, alpha: 0.45 });
+    const badgeTxt = new Text({
+      text: "PRIMARY DEGREE",
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 20,
-        fontWeight: "900",
-        fill: 0xffffff,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 11.5,
+        fontWeight: "700",
+        fill: accent,
+        letterSpacing: 1.4,
+      },
+    });
+    badgeTxt.anchor.set(0.5);
+    badgeTxt.position.set(0, -h / 2 + 42);
+
+    // Degree Title
+    const dTitle = new Text({
+      text: this.degree.title || "B.Tech in Computer Science\n& Engineering",
+      style: {
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 28,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
         align: "center",
-        lineHeight: 26,
+        lineHeight: 36,
+        wordWrap: true,
+        wordWrapWidth: w - 64,
       },
     });
     dTitle.anchor.set(0.5);
-    dTitle.position.set(0, -degH / 2 + 54);
+    dTitle.position.set(0, -34);
 
+    // University
     const dUni = new Text({
-      text: "Dr. A.P.J Abdul Kalam Technical Univ.",
+      text:
+        this.degree.university || "Dr. A.P.J Abdul Kalam Technical University",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 16,
-        fontWeight: "700",
-        fill: 0x9775fa,
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 15.5,
+        fontWeight: "600",
+        fill: ROOM_COLORS.amber,
+        align: "center",
+        wordWrap: true,
+        wordWrapWidth: w - 64,
       },
     });
     dUni.anchor.set(0.5);
-    dUni.position.set(0, -degH / 2 + 116);
+    dUni.position.set(0, 44);
 
+    // Period
     const dPeriod = new Text({
-      text: "2021 — 2025 · Graduated",
+      text: `${this.degree.period || "2021 – 2025"}  ·  Graduated`,
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14,
-        fill: 0xabbcd5,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 13,
+        fill: ROOM_COLORS.textSecondary,
       },
     });
     dPeriod.anchor.set(0.5);
-    dPeriod.position.set(0, -degH / 2 + 146);
+    dPeriod.position.set(0, 82);
 
-    // CGPA Highlight Metric Chip
-    const cgpaBox = new Container();
-    cgpaBox.position.set(0, degH / 2 - 38);
-
-    const cBg = new Graphics()
-      .roundRect(-105, -18, 210, 36, 10)
-      .fill(0x231a3d)
-      .stroke({ width: 1.5, color: 0xfacc15 });
-
-    const cTxt = new Text({
-      text: "CGPA: 7.0 / 10.0",
+    // CGPA Highlight Chip
+    const cgpaBg = new Graphics()
+      .roundRect(-94, 114, 188, 38, 19)
+      .fill({ color: ROOM_COLORS.amber, alpha: 0.14 })
+      .stroke({ width: 1.4, color: ROOM_COLORS.amber, alpha: 0.65 });
+    const cgpaTxt = new Text({
+      text: this.degree.score || "CGPA: 7.0 / 10",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 15,
-        fontWeight: "900",
-        fill: 0xfacc15,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 14,
+        fontWeight: "700",
+        fill: ROOM_COLORS.amber,
+        letterSpacing: 0.8,
       },
     });
-    cTxt.anchor.set(0.5);
+    cgpaTxt.anchor.set(0.5);
+    cgpaTxt.position.set(0, 133);
 
-    cgpaBox.addChild(cBg, cTxt);
-
-    degCont.addChild(dShadow, dBg, dStripe, dTitle, dUni, dPeriod, cgpaBox);
-
-    degCont.on("pointerover", () => {
-      degSpring.target = 1.08;
-      dBg
-        .clear()
-        .roundRect(-degW / 2, -degH / 2, degW, degH, 16)
-        .fill(0x1c1536)
-        .stroke({ width: 3, color: 0xffffff });
-    });
-
-    degCont.on("pointerout", () => {
-      degSpring.target = 1.0;
-      dBg
-        .clear()
-        .roundRect(-degW / 2, -degH / 2, degW, degH, 16)
-        .fill(0x130f24)
-        .stroke({ width: 3, color: 0x9775fa });
-    });
-
-    degCont.on("pointerdown", () => {
-      degSpring.set(0.92);
-    });
-
-    degCont.on("pointertap", () => {
-      this.inspectDegree();
-    });
-
-    this.furnitureLayer.addChild(degCont);
-    this.degreeObject = { container: degCont, spring: degSpring };
-
-    // 2. FLOATING CS COURSEWORK ARCHIVE (Left)
-    const courseW = 440;
-    const courseH = 320;
-    const courseX = rw * 0.19;
-    const courseY = degY;
-
-    const courseCont = new Container();
-    courseCont.position.set(courseX, courseY);
-    courseCont.eventMode = "static";
-    courseCont.cursor = "pointer";
-
-    const courseSpring = new Spring(1.0, 260, 14);
-
-    const cwShadow = new Graphics()
-      .roundRect(-courseW / 2 + 6, -courseH / 2 + 8, courseW, courseH, 14)
-      .fill({ color: 0x000000, alpha: 0.65 });
-
-    const cwBg = new Graphics()
-      .roundRect(-courseW / 2, -courseH / 2, courseW, courseH, 14)
-      .fill(0x0e1322)
-      .stroke({ width: 2.5, color: 0xfacc15 });
-
-    const cwStripe = new Graphics()
-      .roundRect(-courseW / 2, -courseH / 2, courseW, 6, 2.5)
-      .fill(0xfacc15);
-
-    const cwHead = new Text({
-      text: "CS COURSEWORK",
+    const cta = new Text({
+      text: "Inspect degree dossier  →",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 16,
-        fontWeight: "900",
-        fill: 0xfacc15,
-        letterSpacing: 1,
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 13.5,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textMuted,
       },
     });
-    cwHead.position.set(-courseW / 2 + 18, -courseH / 2 + 18);
+    cta.anchor.set(0.5);
+    cta.position.set(0, h / 2 - 28);
 
-    courseCont.addChild(cwShadow, cwBg, cwStripe, cwHead);
+    c.addChild(badge, badgeTxt, dTitle, dUni, dPeriod, cgpaBg, cgpaTxt, cta);
+    return obj;
+  }
 
-    let cy = -courseH / 2 + 54;
-    this.coursework.slice(0, 4).forEach((cw) => {
-      const row = new Container();
-      row.position.set(-courseW / 2 + 18, cy);
+  buildCourseworkCard(x, y, w, h) {
+    const accent = ROOM_COLORS.amber;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectCoursework(),
+    );
+    const c = obj.container;
 
-      const dot = new Graphics().circle(5, 9, 3.5).fill(0xfacc15);
+    const head = new Text({
+      text: "CORE COURSEWORK",
+      style: {
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 13,
+        fontWeight: "700",
+        fill: accent,
+        letterSpacing: 1.6,
+      },
+    });
+    head.position.set(-w / 2 + 28, -h / 2 + 28);
 
-      const rTxt = new Text({
+    const sub = new Text({
+      text: "Computer science foundations",
+      style: {
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 20,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
+      },
+    });
+    sub.position.set(-w / 2 + 28, -h / 2 + 52);
+
+    const sep = new Graphics()
+      .moveTo(-w / 2 + 28, -h / 2 + 92)
+      .lineTo(w / 2 - 28, -h / 2 + 92)
+      .stroke({ width: 1, color: ROOM_COLORS.textPrimary, alpha: 0.1 });
+
+    c.addChild(head, sub, sep);
+
+    // 2-column grid showing ALL 6 coursework subjects cleanly
+    const colGap = 14;
+    const rowGap = 12;
+    const pillW = (w - 56 - colGap) / 2;
+    const pillH = 58;
+
+    this.coursework.slice(0, 6).forEach((cw, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const px = -w / 2 + 28 + col * (pillW + colGap);
+      const py = -h / 2 + 112 + row * (pillH + rowGap);
+
+      const pill = new Graphics()
+        .roundRect(px, py, pillW, pillH, 12)
+        .fill({ color: 0x101526, alpha: 0.85 })
+        .stroke({ width: 1, color: accent, alpha: 0.28 });
+
+      const tag = new Text({
+        text: cw.tag || "CORE",
+        style: {
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 10.5,
+          fontWeight: "700",
+          fill: ROOM_COLORS.coral,
+          letterSpacing: 1,
+        },
+      });
+      tag.position.set(px + 12, py + 10);
+
+      const name = new Text({
         text: cw.name,
         style: {
-          fontFamily: "system-ui, sans-serif",
+          fontFamily: ROOM_FONTS.sans,
           fontSize: 14.5,
-          fontWeight: "700",
-          fill: 0xffffff,
+          fontWeight: "600",
+          fill: ROOM_COLORS.textPrimary,
         },
       });
-      rTxt.position.set(16, 0);
+      name.position.set(px + 12, py + 28);
 
-      row.addChild(dot, rTxt);
-      courseCont.addChild(row);
-      cy += 38;
+      c.addChild(pill, tag, name);
     });
 
-    const cwCta = new Text({
-      text: "CLICK TO VIEW ALL (6)",
+    const cta = new Text({
+      text: "View full descriptions  →",
       style: {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: ROOM_FONTS.sans,
         fontSize: 13,
-        fontWeight: "900",
-        fill: 0xfacc15,
+        fontWeight: "600",
+        fill: accent,
       },
     });
-    cwCta.position.set(-courseW / 2 + 18, courseH / 2 - 30);
-    courseCont.addChild(cwCta);
+    cta.position.set(-w / 2 + 28, h / 2 - 36);
+    c.addChild(cta);
 
-    courseCont.on("pointerover", () => {
-      courseSpring.target = 1.08;
-    });
-    courseCont.on("pointerout", () => {
-      courseSpring.target = 1.0;
-    });
-    courseCont.on("pointertap", () => {
-      this.inspectCoursework();
-    });
+    return obj;
+  }
 
-    this.furnitureLayer.addChild(courseCont);
-    this.courseObject = { container: courseCont, spring: courseSpring };
+  buildCertificatesCard(x, y, w, h) {
+    const accent = ROOM_COLORS.sage;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectCertificates(),
+    );
+    const c = obj.container;
 
-    // 3. FLOATING CERTIFICATES VAULT (Right)
-    const certW = 440;
-    const certH = 320;
-    const certX = rw * 0.81;
-    const certY = degY;
-
-    const certCont = new Container();
-    certCont.position.set(certX, certY);
-    certCont.eventMode = "static";
-    certCont.cursor = "pointer";
-
-    const certSpring = new Spring(1.0, 260, 14);
-
-    const ctShadow = new Graphics()
-      .roundRect(-certW / 2 + 6, -certH / 2 + 8, certW, certH, 14)
-      .fill({ color: 0x000000, alpha: 0.65 });
-
-    const ctBg = new Graphics()
-      .roundRect(-certW / 2, -certH / 2, certW, certH, 14)
-      .fill(0x0e1322)
-      .stroke({ width: 2.5, color: 0x38bdf8 });
-
-    const ctStripe = new Graphics()
-      .roundRect(-certW / 2, -certH / 2, certW, 6, 2.5)
-      .fill(0x38bdf8);
-
-    const ctHead = new Text({
-      text: "VERIFIED CERTIFICATES",
+    const head = new Text({
+      text: "CERTIFICATES",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 16,
-        fontWeight: "900",
-        fill: 0x38bdf8,
-        letterSpacing: 1,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 13,
+        fontWeight: "700",
+        fill: accent,
+        letterSpacing: 1.6,
       },
     });
-    ctHead.position.set(-certW / 2 + 18, -certH / 2 + 18);
+    head.position.set(-w / 2 + 28, -h / 2 + 28);
 
-    certCont.addChild(ctShadow, ctBg, ctStripe, ctHead);
+    const sub = new Text({
+      text: "Verified internships & training",
+      style: {
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 20,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
+      },
+    });
+    sub.position.set(-w / 2 + 28, -h / 2 + 52);
 
-    let rcy = -certH / 2 + 54;
+    const sep = new Graphics()
+      .moveTo(-w / 2 + 28, -h / 2 + 92)
+      .lineTo(w / 2 - 28, -h / 2 + 92)
+      .stroke({ width: 1, color: ROOM_COLORS.textPrimary, alpha: 0.1 });
+
+    c.addChild(head, sub, sep);
+
+    let rcy = -h / 2 + 114;
     this.certificates.forEach((cert) => {
-      const cRow = new Container();
-      cRow.position.set(-certW / 2 + 18, rcy);
+      const boxH = 92;
+      const boxW = w - 56;
+      const bx = -w / 2 + 28;
+      const cAccent = cert.color ?? accent;
 
-      const nTxt = new Text({
+      const box = new Graphics()
+        .roundRect(bx, rcy, boxW, boxH, 12)
+        .fill({ color: 0x101526, alpha: 0.85 })
+        .stroke({ width: 1, color: cAccent, alpha: 0.35 });
+
+      const stripe = new Graphics()
+        .roundRect(bx, rcy + 14, 3, boxH - 28, 2)
+        .fill(cAccent);
+
+      const title = new Text({
         text: cert.title,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 14.5,
-          fontWeight: "800",
-          fill: 0xffffff,
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 15.5,
+          fontWeight: "700",
+          fill: ROOM_COLORS.textPrimary,
         },
       });
+      title.position.set(bx + 18, rcy + 16);
 
-      const sTxt = new Text({
-        text: `${cert.issuer} · ${cert.period}`,
+      const issuer = new Text({
+        text: cert.issuer,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 13,
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 13.5,
           fontWeight: "600",
-          fill: cert.color,
+          fill: cAccent,
         },
       });
-      sTxt.position.set(0, 22);
+      issuer.position.set(bx + 18, rcy + 40);
 
-      cRow.addChild(nTxt, sTxt);
-      certCont.addChild(cRow);
-      rcy += 56;
+      const period = new Text({
+        text: cert.period,
+        style: {
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 12,
+          fill: ROOM_COLORS.textMuted,
+        },
+      });
+      period.position.set(bx + 18, rcy + 62);
+
+      c.addChild(box, stripe, title, issuer, period);
+      rcy += boxH + 14;
     });
 
-    const ctCta = new Text({
-      text: "CLICK TO VIEW DETAILS",
+    const cta = new Text({
+      text: "Inspect credentials  →",
       style: {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: ROOM_FONTS.sans,
         fontSize: 13,
-        fontWeight: "900",
-        fill: 0x38bdf8,
+        fontWeight: "600",
+        fill: accent,
       },
     });
-    ctCta.position.set(-certW / 2 + 18, certH / 2 - 30);
-    certCont.addChild(ctCta);
+    cta.position.set(-w / 2 + 28, h / 2 - 36);
+    c.addChild(cta);
 
-    certCont.on("pointerover", () => {
-      certSpring.target = 1.08;
-    });
-    certCont.on("pointerout", () => {
-      certSpring.target = 1.0;
-    });
-    certCont.on("pointertap", () => {
-      this.inspectCertificates();
-    });
-
-    this.furnitureLayer.addChild(certCont);
-    this.certObject = { container: certCont, spring: certSpring };
+    return obj;
   }
 
   inspectDegree() {
     const c = new Container();
 
     const title = new Text({
-      text: "B.Tech in Computer Science & Engineering",
+      text: this.degree.title || "B.Tech in Computer Science & Engineering",
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        fontFamily: ROOM_FONTS.serif,
         fontSize: 24,
-        fontWeight: "900",
-        fill: 0x9775fa,
+        fontWeight: "600",
+        fill: ROOM_COLORS.lavender,
       },
     });
-    title.position.set(0, 0);
 
     const uni = new Text({
-      text: "Dr. A.P.J Abdul Kalam Technical University (AKTU)",
+      text:
+        this.degree.university || "Dr. A.P.J Abdul Kalam Technical University",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 16.5,
-        fontWeight: "bold",
-        fill: 0xfacc15,
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 16,
+        fontWeight: "700",
+        fill: ROOM_COLORS.amber,
       },
     });
-    uni.position.set(0, 34);
+    uni.position.set(0, 38);
 
     const meta = new Text({
-      text: "Oct 2021 – Jun 2025  ·  Cumulative Academic Score: CGPA 7.0 / 10.0",
+      text: `${this.degree.period || "Oct 2021 – Jun 2025"}  ·  ${this.degree.score || "CGPA: 7 / 10"}`,
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14.5,
-        fontWeight: "600",
-        fill: 0xffffff,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 13.5,
+        fill: ROOM_COLORS.textPrimary,
       },
     });
-    meta.position.set(0, 68);
+    meta.position.set(0, 72);
 
     const desc = new Text({
-      text: "Comprehensive 4-year engineering curriculum focused on Object-Oriented Programming, Data Structures & Algorithms, Database Architecture, and Operating Systems.\n\nGraduated in 2025 with strong problem-solving skills, deep game engine physics understanding, and real-time interactive development experience.",
+      text:
+        this.degree.desc ||
+        "Four-year engineering degree covering core Computer Science, Object-Oriented systems, database modeling, and real-time computation.",
       style: {
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: ROOM_FONTS.sans,
         fontSize: 15,
-        fill: 0xd0d7de,
-        lineHeight: 22,
+        fill: ROOM_COLORS.textSecondary,
+        lineHeight: 24,
         wordWrap: true,
         wordWrapWidth: 680,
       },
     });
-    desc.position.set(0, 102);
+    desc.position.set(0, 110);
 
     c.addChild(title, uni, meta, desc);
 
     this.showInspector({
-      title: "University Degree Dossier",
+      title: "University Degree",
       icon: "",
-      color: 0x9775fa,
+      color: ROOM_COLORS.lavender,
       width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
       content: c,
     });
   }
 
   inspectCoursework() {
     const c = new Container();
+    let cy = 0;
 
-    const title = new Text({
-      text: "Core Computer Science Disciplines",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 24,
-        fontWeight: "900",
-        fill: 0xfacc15,
-      },
-    });
-    title.position.set(0, 0);
-
-    let cy = 36;
     this.coursework.forEach((cw) => {
       const row = new Container();
       row.position.set(0, cy);
 
       const nTxt = new Text({
-        text: cw.name,
+        text: `${cw.name}  [${cw.tag || "CORE"}]`,
         style: {
-          fontFamily: "system-ui, sans-serif",
+          fontFamily: ROOM_FONTS.sans,
           fontSize: 15.5,
-          fontWeight: "bold",
-          fill: 0xffffff,
+          fontWeight: "700",
+          fill: ROOM_COLORS.amber,
         },
       });
 
       const dTxt = new Text({
         text: cw.desc,
         style: {
-          fontFamily: "system-ui, sans-serif",
+          fontFamily: ROOM_FONTS.sans,
           fontSize: 14,
-          fill: 0x94a3b8,
-          lineHeight: 20,
+          fill: ROOM_COLORS.textSecondary,
+          lineHeight: 21,
           wordWrap: true,
           wordWrapWidth: 680,
         },
       });
-      dTxt.position.set(0, 22);
+      dTxt.position.set(0, 24);
 
       row.addChild(nTxt, dTxt);
       c.addChild(row);
-      cy += 54;
+      cy += 62;
     });
 
     this.showInspector({
-      title: "CS Disciplines Archive",
+      title: "Core CS Coursework",
       icon: "",
-      color: 0xfacc15,
+      color: ROOM_COLORS.amber,
       width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
       content: c,
     });
   }
 
   inspectCertificates() {
     const c = new Container();
+    let cy = 0;
 
-    const title = new Text({
-      text: "Verified Industry Training & Internships",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 24,
-        fontWeight: "900",
-        fill: 0x38bdf8,
-      },
-    });
-    title.position.set(0, 0);
-
-    let cy = 36;
     this.certificates.forEach((cert) => {
       const row = new Container();
       row.position.set(0, cy);
@@ -511,49 +731,47 @@ export class EducationRoom extends Room {
       const nTxt = new Text({
         text: `${cert.title} — ${cert.issuer}`,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 16,
-          fontWeight: "bold",
-          fill: cert.color,
+          fontFamily: ROOM_FONTS.serif,
+          fontSize: 18,
+          fontWeight: "600",
+          fill: ROOM_COLORS.textPrimary,
         },
       });
 
       const pTxt = new Text({
         text: cert.period,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 13.5,
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 12.5,
           fontWeight: "600",
-          fill: 0xfacc15,
+          fill: cert.color ?? ROOM_COLORS.sage,
         },
       });
-      pTxt.position.set(0, 24);
+      pTxt.position.set(0, 28);
 
       const dTxt = new Text({
         text: cert.desc,
         style: {
-          fontFamily: "system-ui, sans-serif",
+          fontFamily: ROOM_FONTS.sans,
           fontSize: 14.5,
-          fill: 0xd0d7de,
-          lineHeight: 21,
+          fill: ROOM_COLORS.textSecondary,
+          lineHeight: 22,
           wordWrap: true,
           wordWrapWidth: 680,
         },
       });
-      dTxt.position.set(0, 48);
+      dTxt.position.set(0, 54);
 
       row.addChild(nTxt, pTxt, dTxt);
       c.addChild(row);
-      cy += 105;
+      cy += 116;
     });
 
     this.showInspector({
-      title: "Verified Credentials Showcase",
+      title: "Verified Certificates",
       icon: "",
-      color: 0x38bdf8,
+      color: ROOM_COLORS.sage,
       width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
       content: c,
     });
   }
@@ -564,64 +782,65 @@ export class EducationRoom extends Room {
     if (this.destroyed || this.isClosing) return;
 
     const dt = (delta || 1) * 0.016;
-    const t = performance.now() * 0.002;
+    const t = performance.now() * 0.001;
 
     if (this.shaderFilter?.resources?.filterUniforms?.uniforms) {
-      this.shaderFilter.resources.filterUniforms.uniforms.uTime =
-        performance.now() * 0.001;
+      this.shaderFilter.resources.filterUniforms.uniforms.uTime = t;
     }
 
-    if (
-      this.degreeObject &&
-      this.degreeObject.container &&
-      !this.degreeObject.container.destroyed &&
-      this.degreeObject.container.scale &&
-      typeof this.degreeObject.container.scale.set === "function"
-    ) {
-      const s = this.degreeObject.spring.update(dt);
-      this.degreeObject.container.scale.set(s);
-    }
-    if (
-      this.courseObject &&
-      this.courseObject.container &&
-      !this.courseObject.container.destroyed &&
-      this.courseObject.container.scale &&
-      typeof this.courseObject.container.scale.set === "function"
-    ) {
-      const s = this.courseObject.spring.update(dt);
-      this.courseObject.container.scale.set(s);
-    }
-    if (
-      this.certObject &&
-      this.certObject.container &&
-      !this.certObject.container.destroyed &&
-      this.certObject.container.scale &&
-      typeof this.certObject.container.scale.set === "function"
-    ) {
-      const s = this.certObject.spring.update(dt);
-      this.certObject.container.scale.set(s);
-    }
+    // Spring-scale updates on all 3 interactive cards
+    [this.degreeObject, this.courseObject, this.certObject].forEach((obj) => {
+      if (obj?.container && !obj.container.destroyed && obj.container.scale) {
+        const s = obj.spring.update(dt);
+        obj.container.scale.set(s);
+      }
+    });
 
-    if (
-      this.archiveRingsGfx &&
-      !this.archiveRingsGfx.destroyed &&
-      this.archiveRingsGfx.context
-    ) {
+    // Visible rotating astrolabe orbital rings behind the centerpiece card
+    if (this.archiveRingsGfx && !this.archiveRingsGfx.destroyed) {
       const cx = this.degreeCenterX;
       const cy = this.degreeCenterY;
-
       this.archiveRingsGfx.clear();
 
-      const r1 = 130;
       this.archiveRingsGfx
-        .circle(cx, cy, r1)
-        .stroke({ width: 1.5, color: 0x9775fa, alpha: 0.35 });
+        .ellipse(cx, cy, 340, 265)
+        .stroke({ width: 1.5, color: ROOM_COLORS.lavender, alpha: 0.25 });
+      this.archiveRingsGfx
+        .ellipse(cx, cy, 380, 295)
+        .stroke({ width: 1, color: ROOM_COLORS.amber, alpha: 0.16 });
 
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2 + t * 0.4;
-        const x = cx + Math.cos(angle) * r1;
-        const y = cy + Math.sin(angle) * r1;
-        this.archiveRingsGfx.circle(x, y, 2.5).fill(0x9775fa);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + t * 0.22;
+        const ox = cx + Math.cos(angle) * 340;
+        const oy = cy + Math.sin(angle) * 265;
+        this.archiveRingsGfx
+          .circle(ox, oy, 3)
+          .fill({ color: ROOM_COLORS.lavender, alpha: 0.8 });
+      }
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2 - t * 0.14;
+        const ox = cx + Math.cos(angle) * 380;
+        const oy = cy + Math.sin(angle) * 295;
+        this.archiveRingsGfx
+          .circle(ox, oy, 3.2)
+          .fill({ color: ROOM_COLORS.amber, alpha: 0.72 });
+      }
+    }
+
+    // Twinkling stars inside arched windows
+    for (let i = 0; i < this.stars.length; i++) {
+      const s = this.stars[i];
+      s.alpha = s.baseAlpha * (0.55 + 0.45 * Math.sin(t * 1.4 + s.phase));
+    }
+
+    // Gently rising golden dust motes
+    for (let i = 0; i < this.dustMotes.length; i++) {
+      const m = this.dustMotes[i];
+      m.y -= m.vy * (delta || 1);
+      m.x += Math.sin(t * 0.9 + m.phase) * 0.22;
+      m.alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.3 + m.phase));
+      if (m.y < 100) {
+        m.y = this.roomHeight * 0.78;
       }
     }
   }

@@ -4,6 +4,7 @@ export class RoomManager {
     this.world = world;
     this.currentRoom = null;
     this.isTransitioning = false;
+    this.isActive = true;
 
     // Ticker update loop for current active room
     this.app.ticker.add((ticker) => {
@@ -18,6 +19,7 @@ export class RoomManager {
 
     // Global ESC key to close active room
     window.addEventListener("keydown", (e) => {
+      if (!this.isActive) return;
       if (e.key === "Escape" || e.code === "Escape") {
         if (this.currentRoom && !this.isTransitioning) {
           this.close();

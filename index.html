@@ -5,387 +5,292 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta
       name="description"
-      content="Gaurav Kumar Singh - Creative Technologist & Game Developer Portfolio built with PixiJS and Canvas."
+      content="Gaurav Kumar Singh — Creative Technologist & Unity Game Developer crafting interactive worlds with Unity, C#, PixiJS, and full-stack web tools."
     />
-    <meta name="theme-color" content="#06080e" />
+    <meta name="theme-color" content="#101526" />
 
-    <!-- Google Fonts for High-Tech / Cyber & Cinematic Aesthetic -->
+    <!-- Google Fonts: Fraunces (warm editorial serif) + Plus Jakarta Sans + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
     <link rel="stylesheet" href="/style.css" />
-    <title>Gaurav Kumar Singh | Creative Technologist & Game Developer</title>
+    <title>Gaurav Kumar Singh — Creative Technologist &amp; Game Developer</title>
   </head>
 
   <body>
-    <!-- Rotate Device Prompt (Mobile Portrait Experience Guidance) -->
-    <div
-      id="rotate-device-overlay"
-      class="rotate-device-overlay"
-      aria-live="polite"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div class="rotate-device-backdrop"></div>
-      <div class="rotate-device-card">
-        <!-- Technical Corner Accents -->
-        <div class="rotate-corner corner-tl"></div>
-        <div class="rotate-corner corner-tr"></div>
-        <div class="rotate-corner corner-bl"></div>
-        <div class="rotate-corner corner-br"></div>
+    <!-- Scroll-First Atmospheric Dusk Portfolio -->
+    <div id="portfolio-root" class="portfolio-root"></div>
 
-        <!-- Animated Rotating Phone Graphic -->
-        <div class="rotate-animation-container">
-          <div class="rotate-phone-halo"></div>
-          <div class="rotate-phone-device">
-            <div class="phone-speaker"></div>
-            <div class="phone-screen-content">
-              <span class="screen-ratio-tag">16 : 9</span>
-              <div class="screen-wave-lines">
-                <span></span><span></span><span></span>
+    <!-- Reusable Dedicated Project Detail Page (#/project/:id) -->
+    <div
+      id="project-detail-root"
+      class="project-detail-page"
+      aria-live="polite"
+      hidden
+    ></div>
+
+    <!-- Fullscreen Interactive PixiJS World Overlay (lazy-initialized) -->
+    <div
+      id="world-overlay"
+      class="world-overlay"
+      aria-hidden="true"
+      aria-label="Interactive Portfolio World"
+    >
+      <!-- Back to Portfolio Button -->
+      <button
+        id="world-back-btn"
+        class="world-back-btn"
+        type="button"
+        aria-label="Back to scrollable portfolio"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M19 12H5"></path>
+          <path d="m12 19-7-7 7-7"></path>
+        </svg>
+        <span>Back to Portfolio</span>
+      </button>
+
+      <!-- Rotate Device Prompt (Mobile Portrait Guidance — World Mode Only) -->
+      <div
+        id="rotate-device-overlay"
+        class="rotate-device-overlay"
+        aria-live="polite"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="rotate-device-backdrop"></div>
+        <div class="rotate-device-card">
+          <div class="rotate-corner corner-tl"></div>
+          <div class="rotate-corner corner-tr"></div>
+          <div class="rotate-corner corner-bl"></div>
+          <div class="rotate-corner corner-br"></div>
+
+          <div class="rotate-animation-container">
+            <div class="rotate-phone-halo"></div>
+            <div class="rotate-phone-device">
+              <div class="phone-speaker"></div>
+              <div class="phone-screen-content">
+                <span class="screen-ratio-tag">16 : 9</span>
+                <div class="screen-wave-lines">
+                  <span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+            <svg
+              class="rotate-arc-indicator"
+              viewBox="0 0 100 100"
+              fill="none"
+            >
+              <path
+                d="M 22 28 A 36 36 0 0 1 78 28"
+                stroke="rgba(245, 169, 98, 0.45)"
+                stroke-width="2.5"
+                stroke-dasharray="4 4"
+              />
+              <path
+                d="M 72 20 L 80 28 L 72 36"
+                stroke="var(--accent-amber)"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+
+          <div class="rotate-text-block">
+            <div class="rotate-sys-badge">
+              <span class="rotate-pulse-dot"></span>
+              <span>Display Tip</span>
+            </div>
+            <h2 class="rotate-prompt-title">Rotate Your Device</h2>
+            <p class="rotate-prompt-desc">
+              The interactive town is designed for landscape mode. Rotate your
+              phone horizontally for the best view and controls.
+            </p>
+          </div>
+
+          <button
+            id="rotate-dismiss-btn"
+            class="rotate-dismiss-btn"
+            type="button"
+          >
+            <span>Continue in Portrait</span>
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- World Mode Preloader Overlay (only shown while lazy-loading world) -->
+      <div id="loading-screen" class="loading-screen" style="display: none">
+        <div class="loader-center-module">
+          <div class="module-frame">
+            <p class="loader-eyebrow">Interactive Town</p>
+            <h2 class="loader-title">Preparing the dusk world&hellip;</h2>
+            <div class="progress-section">
+              <div class="progress-meta">
+                <span id="loading-status" class="loading-status"
+                  >Opening interactive world...</span
+                >
+                <span id="loading-percent" class="loading-percent">00%</span>
+              </div>
+              <div class="progress-track">
+                <div
+                  id="progress-fill"
+                  class="progress-fill"
+                  style="width: 0%"
+                ></div>
               </div>
             </div>
           </div>
-          <svg
-            class="rotate-arc-indicator"
-            viewBox="0 0 100 100"
-            fill="none"
-          >
-            <path
-              d="M 22 28 A 36 36 0 0 1 78 28"
-              stroke="rgba(56, 189, 248, 0.4)"
-              stroke-width="2.5"
-              stroke-dasharray="4 4"
-            />
-            <path
-              d="M 72 20 L 80 28 L 72 36"
-              stroke="var(--accent-cyan)"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
         </div>
+      </div>
 
-        <!-- Text Guidance -->
-        <div class="rotate-text-block">
-          <div class="rotate-sys-badge">
-            <span class="rotate-pulse-dot"></span>
-            <span>DISPLAY OPTIMIZATION</span>
-          </div>
-          <h2 class="rotate-prompt-title">ROTATE YOUR DEVICE</h2>
-          <p class="rotate-prompt-desc">
-            This interactive 3D world is optimized for landscape mode. Rotate your phone horizontally for full controls, visuals, and gameplay.
-          </p>
-        </div>
+      <!-- Main PixiJS World Canvas -->
+      <div id="app">
+        <div id="pixi-container"></div>
 
-        <!-- Dismiss / Bypass Option -->
-        <button
-          id="rotate-dismiss-btn"
-          class="rotate-dismiss-btn"
-          type="button"
+        <!-- Fast-Travel Quick Teleport HUD Navigation Bar -->
+        <nav
+          id="teleport-nav"
+          class="teleport-nav"
+          aria-label="Fast Travel Teleport"
         >
-          <span>CONTINUE IN PORTRAIT</span>
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-          >
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Cinematic Game Preloader & Title Screen Overlay -->
-    <div id="loading-screen" class="loading-screen">
-      <!-- Overhead Directional Light Sheen -->
-      <div class="loader-overhead-light"></div>
-
-      <!-- Faint Technical HUD Arcs & Reticles SVG -->
-      <svg
-        class="loader-hud-svg"
-        viewBox="0 0 1920 1080"
-        preserveAspectRatio="none"
-      >
-        <!-- Technical Orbital Arcs -->
-        <path
-          d="M 120 280 C 600 120, 1320 120, 1800 280"
-          fill="none"
-          stroke="rgba(255,255,255,0.06)"
-          stroke-width="1.2"
-        />
-        <path
-          d="M 240 380 C 700 240, 1220 240, 1680 380"
-          fill="none"
-          stroke="rgba(255,255,255,0.035)"
-          stroke-width="1"
-        />
-        <path
-          d="M 0 540 C 500 480, 1420 480, 1920 540"
-          fill="none"
-          stroke="rgba(255,255,255,0.025)"
-          stroke-width="0.8"
-        />
-        <!-- Top Center Apex Arc Accent -->
-        <path
-          d="M 820 135 C 900 128, 1020 128, 1100 135"
-          fill="none"
-          stroke="rgba(255,255,255,0.22)"
-          stroke-width="1.5"
-        />
-        <!-- Corner Framing Reticles -->
-        <path
-          d="M 40 70 L 40 40 L 70 40"
-          fill="none"
-          stroke="rgba(255,255,255,0.18)"
-          stroke-width="1.5"
-        />
-        <path
-          d="M 1850 40 L 1880 40 L 1880 70"
-          fill="none"
-          stroke="rgba(255,255,255,0.18)"
-          stroke-width="1.5"
-        />
-        <path
-          d="M 40 1010 L 40 1040 L 70 1040"
-          fill="none"
-          stroke="rgba(255,255,255,0.18)"
-          stroke-width="1.5"
-        />
-        <path
-          d="M 1850 1040 L 1880 1040 L 1880 1010"
-          fill="none"
-          stroke="rgba(255,255,255,0.18)"
-          stroke-width="1.5"
-        />
-      </svg>
-
-      <!-- Top Header Meta & Prominent Author Identity -->
-      <div class="loader-top-meta">
-        <div class="author-brand-block">
-          <h1 class="author-name">GAURAV KUMAR SINGH</h1>
-          <p class="author-role">CREATIVE TECHNOLOGIST &bull; UNITY GAME DEVELOPER</p>
-        </div>
-        <div class="sys-badge">
-          <span class="pulse-dot"></span>
-          <span>SYSTEM INITIALIZATION // V8.8</span>
-        </div>
-      </div>
-
-      <!-- Center Calibration & Launch Module Box -->
-      <div class="loader-center-module">
-        <div class="module-frame">
-          <div class="frame-corner corner-tl"></div>
-          <div class="frame-corner corner-tr"></div>
-          <div class="frame-corner corner-bl"></div>
-          <div class="frame-corner corner-br"></div>
-
-          <div class="progress-section">
-            <div class="progress-meta">
-              <span id="loading-status" class="loading-status"
-                >INITIALIZING GRAPHICS ENGINE...</span
-              >
-              <span id="loading-percent" class="loading-percent">00%</span>
-            </div>
-            <div class="progress-track">
-              <div
-                id="progress-fill"
-                class="progress-fill"
-                style="width: 0%"
-              ></div>
-            </div>
+          <div class="teleport-badge">
+            <span class="teleport-pulse"></span>
+            <span>FAST TRAVEL</span>
           </div>
+          <div class="teleport-buttons">
+            <button
+              class="teleport-btn"
+              data-target="about"
+              type="button"
+              title="Teleport to About Me"
+            >
+              <span class="btn-text">ABOUT</span>
+            </button>
+            <button
+              class="teleport-btn"
+              data-target="skills"
+              type="button"
+              title="Teleport to Skills"
+            >
+              <span class="btn-text">SKILLS</span>
+            </button>
+            <button
+              class="teleport-btn"
+              data-target="experience"
+              type="button"
+              title="Teleport to Experience"
+            >
+              <span class="btn-text">EXPERIENCE</span>
+            </button>
+            <button
+              class="teleport-btn"
+              data-target="projects"
+              type="button"
+              title="Teleport to Projects"
+            >
+              <span class="btn-text">PROJECTS</span>
+            </button>
+            <button
+              class="teleport-btn"
+              data-target="education"
+              type="button"
+              title="Teleport to Education"
+            >
+              <span class="btn-text">EDUCATION</span>
+            </button>
+            <button
+              class="teleport-btn"
+              data-target="contact"
+              type="button"
+              title="Teleport to Contact"
+            >
+              <span class="btn-text">CONTACT</span>
+            </button>
+          </div>
+        </nav>
 
-          <div id="action-trigger" class="action-trigger">
-            <button id="enter-btn" class="enter-btn" type="button">
-              <span>BEGIN JOURNEY</span>
+        <!-- Mobile Touch Controls HUD -->
+        <div id="mobile-controls" class="mobile-controls">
+          <div class="mobile-dpad">
+            <button
+              id="touch-left"
+              class="mobile-touch-btn dpad-btn"
+              type="button"
+              aria-label="Walk Left"
+            >
               <svg
                 viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
+                width="28"
+                height="28"
+                fill="currentColor"
               >
-                <path d="M5 12h14M12 5l7 7-7 7" />
+                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
               </svg>
             </button>
-            <span class="press-key-tip"
-              >CLICK OR PRESS ANY KEY TO INITIALIZE</span
+            <button
+              id="touch-right"
+              class="mobile-touch-btn dpad-btn"
+              type="button"
+              aria-label="Walk Right"
             >
+              <svg
+                viewBox="0 0 24 24"
+                width="28"
+                height="28"
+                fill="currentColor"
+              >
+                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+              </svg>
+            </button>
           </div>
-        </div>
-      </div>
 
-      <!-- Bottom Controls (Bottom-Left) -->
-      <div class="loader-bottom-left">
-        <div class="tech-glyphs">
-          <span class="glyph-mark">&#x25C6;</span>
-          <span class="glyph-mark">&#x25B2;</span>
-          <span class="glyph-mark">&#x2756;</span>
-        </div>
-        <div class="controls-preview">
-          <div class="control-badge">
-            <kbd>A</kbd><kbd>D</kbd> <span>WALK</span>
-          </div>
-          <div class="control-badge">
-            <kbd>W</kbd> / <kbd>SPACE</kbd> <span>JUMP</span>
-          </div>
-          <div class="control-badge"><kbd>E</kbd> <span>ENTER</span></div>
-          <div class="control-badge"><kbd>ESC</kbd> <span>EXIT</span></div>
-        </div>
-      </div>
-
-      <!-- Bottom-Right Hero Typography (Exact Reference Style) -->
-      <div class="loader-bottom-right">
-        <h1 class="hero-quote">
-          PREPARE YOUR JOURNEY<br />
-          ACROSS LIVING WORLDS . . .
-        </h1>
-        <div class="hero-subtext">
-          <span class="author-tag"
-            >GAURAV KUMAR SINGH // CREATIVE TECHNOLOGIST &bull; UNITY GAME
-            DEVELOPER</span
-          >
-          <span class="hero-foot"
-            >FOR BEST EXPERIENCE TURN AUDIO ON / USE KEYBOARD &amp; MOUSE</span
-          >
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Canvas Application -->
-    <div id="app">
-      <div id="pixi-container"></div>
-
-      <!-- Fast-Travel Quick Teleport HUD Navigation Bar -->
-      <nav
-        id="teleport-nav"
-        class="teleport-nav"
-        aria-label="Fast Travel Teleport"
-      >
-        <div class="teleport-badge">
-          <span class="teleport-pulse"></span>
-          <span>FAST TRAVEL</span>
-        </div>
-        <div class="teleport-buttons">
-          <button
-            class="teleport-btn"
-            data-target="about"
-            type="button"
-            title="Teleport to About Me"
-          >
-            <span class="btn-text">ABOUT</span>
-          </button>
-          <button
-            class="teleport-btn"
-            data-target="skills"
-            type="button"
-            title="Teleport to Skills"
-          >
-            <span class="btn-text">SKILLS</span>
-          </button>
-          <button
-            class="teleport-btn"
-            data-target="experience"
-            type="button"
-            title="Teleport to Experience"
-          >
-            <span class="btn-text">EXPERIENCE</span>
-          </button>
-          <button
-            class="teleport-btn"
-            data-target="projects"
-            type="button"
-            title="Teleport to Projects"
-          >
-            <span class="btn-text">PROJECTS</span>
-          </button>
-          <button
-            class="teleport-btn"
-            data-target="education"
-            type="button"
-            title="Teleport to Education"
-          >
-            <span class="btn-text">EDUCATION</span>
-          </button>
-          <button
-            class="teleport-btn"
-            data-target="contact"
-            type="button"
-            title="Teleport to Contact"
-          >
-            <span class="btn-text">CONTACT</span>
-          </button>
-        </div>
-      </nav>
-
-      <!-- Mobile Touch Controls HUD -->
-      <div id="mobile-controls" class="mobile-controls">
-        <!-- D-Pad Left / Right -->
-        <div class="mobile-dpad">
-          <button
-            id="touch-left"
-            class="mobile-touch-btn dpad-btn"
-            type="button"
-            aria-label="Walk Left"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="28"
-              height="28"
-              fill="currentColor"
+          <div class="mobile-actions">
+            <button
+              id="touch-enter"
+              class="mobile-touch-btn action-btn enter-action-btn"
+              type="button"
+              aria-label="Enter Room"
             >
-              <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-            </svg>
-          </button>
-          <button
-            id="touch-right"
-            class="mobile-touch-btn dpad-btn"
-            type="button"
-            aria-label="Walk Right"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="28"
-              height="28"
-              fill="currentColor"
+              <span>ENTER</span>
+            </button>
+            <button
+              id="touch-jump"
+              class="mobile-touch-btn action-btn jump-action-btn"
+              type="button"
+              aria-label="Jump"
             >
-              <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="mobile-actions">
-          <button
-            id="touch-enter"
-            class="mobile-touch-btn action-btn enter-action-btn"
-            type="button"
-            aria-label="Enter Room"
-          >
-            <span>ENTER</span>
-          </button>
-          <button
-            id="touch-jump"
-            class="mobile-touch-btn action-btn jump-action-btn"
-            type="button"
-            aria-label="Jump"
-          >
-            <span>JUMP</span>
-          </button>
+              <span>JUMP</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

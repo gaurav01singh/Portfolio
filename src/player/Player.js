@@ -1,675 +1,301 @@
 import { Container, Graphics, Text } from "pixi.js";
 
+/**
+ * Player (Stylized Indie Dusk Character)
+ * Well-proportioned silhouette with a deep slate-indigo bomber jacket, warm
+ * amber trim, flowing animated scarf, backpack, natural blinking eyes,
+ * smooth walk/jump cycles, and grounded shadow scaling.
+ */
 export class Player extends Container {
   constructor() {
     super();
 
-    this.speed = 5;
-
+    this.speed = 5.2;
     this.velocityX = 0;
     this.velocityY = 0;
-
-    this.gravity = 0.8;
-    this.jumpForce = -16;
-
+    this.gravity = 0.78;
+    this.jumpForce = -15.5;
     this.isGrounded = true;
 
     this.keys = {};
+    this.isWorldActive = true;
+    this.showNameTag = true;
+    this.canControl = true;
+    this.facing = 1;
+    this.blinkTimer = 2.4;
+    this.scarfPhase = 0;
 
     window.addEventListener("keydown", (e) => {
+      if (!this.isWorldActive) return;
       this.keys[e.code] = true;
     });
 
     window.addEventListener("keyup", (e) => {
+      if (!this.isWorldActive) return;
       this.keys[e.code] = false;
     });
 
     this.build();
-
-    this.showNameTag = true;
-    this.canControl = true;
   }
 
   build() {
-    const shadow = new Graphics();
+    // Grounded soft shadow (scales with jump height)
+    this.shadow = new Graphics();
+    this.shadow.ellipse(0, 4, 24, 7).fill({ color: 0x060812, alpha: 0.48 });
+    this.shadow.ellipse(0, 4, 15, 4).fill({ color: 0xf5a962, alpha: 0.1 });
+    this.addChild(this.shadow);
 
-    shadow.ellipse(0, 6, 28, 10).fill({
-      color: 0x000000,
-      alpha: 0.22,
-    });
+    // Character visual rig so squash/stretch pivots cleanly at feet
+    this.rig = new Container();
+    this.addChild(this.rig);
 
-    shadow.ellipse(0, 6, 18, 5).fill({
-      color: 0xffffff,
-      alpha: 0.05,
-    });
+    // Flowing dusk scarf tail (rendered behind torso)
+    this.scarfTail = new Graphics();
+    this.scarfTail.position.set(-6, -86);
+    this.rig.addChild(this.scarfTail);
 
-    this.addChild(shadow);
+    // Sleek compact backpack
+    const backpack = new Graphics();
+    backpack.roundRect(-24, -84, 14, 34, 6).fill(0x3a2d3d);
+    backpack.roundRect(-22, -80, 10, 10, 3).fill(0xf5a962);
+    backpack.rect(-22, -62, 10, 2).fill({ color: 0xf4ede4, alpha: 0.2 });
+    this.rig.addChild(backpack);
 
-    // =====================================
-    // LEFT LEG
-    // =====================================
+    // Back leg
+    this.leftLeg = this.createLeg(0x191d30, 0x262c44, -6);
+    // Front leg
+    this.rightLeg = this.createLeg(0x212740, 0x2e3552, 6);
+    this.rig.addChild(this.leftLeg, this.rightLeg);
 
-    this.leftLeg = new Container();
-    this.leftLeg.position.set(-9, -44);
+    // Back arm
+    this.leftArm = this.createArm(0x1d233a, -12);
+    this.rig.addChild(this.leftArm);
 
-    const leftLeg = new Graphics();
+    // Torso — tailored twilight bomber jacket with warm amber trim
+    const torso = new Graphics();
+    torso.roundRect(-14, -88, 28, 46, 10).fill(0x283152);
+    // Subtle dark shaded side
+    torso.roundRect(2, -88, 12, 46, 8).fill({ color: 0x181d33, alpha: 0.5 });
+    // Warm sunset rim highlight on leading edge
+    torso.rect(-13, -84, 2.5, 36).fill({ color: 0xf5a962, alpha: 0.36 });
+    // Soft cream inner tee & amber zip line
+    torso.roundRect(-4, -86, 8, 42, 3).fill(0xe8dfd3);
+    torso.rect(-0.8, -86, 1.6, 42).fill({ color: 0x101526, alpha: 0.28 });
+    // Ribbed waist hem
+    torso.roundRect(-14, -47, 28, 6, 3).fill(0x181d33);
+    // Wrapped dusk scarf collar
+    torso.roundRect(-16, -92, 32, 11, 5).fill(0xe87d72);
+    torso.roundRect(-15, -91, 30, 3, 2).fill({ color: 0xfbe3b5, alpha: 0.35 });
+    this.rig.addChild(torso);
 
-    // Main leg
+    // Front arm
+    this.rightArm = this.createArm(0x2b3456, 12);
+    this.rig.addChild(this.rightArm);
 
-    leftLeg.roundRect(-6, 0, 12, 38, 5).fill(0x27314e).stroke({
-      width: 4,
-      color: 0x111111,
-    });
+    // Head — soft indie proportions (not a harsh square box)
+    const head = new Container();
+    head.position.set(0, -110);
 
-    // Cel shadow
+    const headG = new Graphics();
+    // Neck
+    headG.roundRect(-5, 14, 10, 9, 4).fill(0xd9ab87);
+    // Soft rounded face silhouette
+    headG.ellipse(0, 2, 15, 16.5).fill(0xf0c7a3);
+    // Gentle dusk shading on back cheek
+    headG.ellipse(6, 3, 8, 14).fill({ color: 0xd9a37d, alpha: 0.38 });
+    // Small subtle ear
+    headG.circle(-14, 3, 3.6).fill(0xe6b690);
+    // Soft blush
+    headG.ellipse(7, 6, 3.4, 2).fill({ color: 0xe87d72, alpha: 0.28 });
+    head.addChild(headG);
 
-    leftLeg.rect(1, 0, 5, 38).fill(0x1c2337);
+    // Sleek minimal eyes (blink smoothly)
+    this.eyes = new Graphics();
+    this.drawEyes(false);
+    head.addChild(this.eyes);
 
-    // Highlight
-
-    leftLeg.rect(-4, 2, 2, 34).fill({
-      color: 0xffffff,
-      alpha: 0.15,
-    });
-
-    // Shoe
-
-    leftLeg.roundRect(-9, 36, 18, 8, 4).fill(0x2d2d2d).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    // Shoe highlight
-
-    leftLeg.rect(-6, 38, 10, 2).fill({
-      color: 0xffffff,
-      alpha: 0.12,
-    });
-
-    this.leftLeg.addChild(leftLeg);
-
-    // =====================================
-    // RIGHT LEG
-    // =====================================
-
-    this.rightLeg = new Container();
-    this.rightLeg.position.set(9, -44);
-
-    const rightLeg = new Graphics();
-
-    rightLeg.roundRect(-6, 0, 12, 38, 5).fill(0x324062).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    rightLeg.rect(1, 0, 5, 38).fill(0x202944);
-
-    rightLeg.rect(-4, 2, 2, 34).fill({
-      color: 0xffffff,
-      alpha: 0.15,
-    });
-
-    rightLeg.roundRect(-9, 36, 18, 8, 4).fill(0x2d2d2d).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    rightLeg.rect(-6, 38, 10, 2).fill({
-      color: 0xffffff,
-      alpha: 0.12,
-    });
-
-    this.rightLeg.addChild(rightLeg);
-
-    const body = new Graphics();
-
-    // Hoodie
-
-    body.roundRect(-20, -84, 40, 46, 8).fill(0xc62828).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // Cel shadow
-
-    body
-      .moveTo(2, -84)
-      .lineTo(20, -84)
-      .lineTo(20, -38)
-      .lineTo(8, -38)
+    // Stylish swept hair silhouette
+    const hair = new Graphics();
+    hair.ellipse(0, -8, 17, 11).fill(0x241d2e);
+    hair.roundRect(-17, -11, 14, 16, 6).fill(0x241d2e);
+    // Swept front fringe
+    hair
+      .moveTo(-14, -14)
+      .quadraticCurveTo(2, -22, 16, -9)
+      .quadraticCurveTo(8, -4, -4, -10)
       .closePath()
-      .fill(0x8e1c1c);
-
-    // Left highlight
-
-    body.rect(-17, -80, 3, 38).fill({
-      color: 0xffffff,
-      alpha: 0.18,
-    });
-
-    // Hoodie pocket
-
-    body.roundRect(-12, -60, 24, 14, 4).fill(0xb01e1e).stroke({
-      width: 2,
-      color: 0x111111,
-    });
-
-    // Zipper
-
-    body.rect(-1, -82, 2, 44).fill(0xffffff, 0.25);
-
-    // Collar
-
-    body.moveTo(-10, -84).lineTo(0, -74).lineTo(10, -84).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    // Hoodie strings
-
-    body.moveTo(-5, -74).lineTo(-5, -60).stroke({
-      width: 2,
-      color: 0xeeeeee,
-    });
-
-    body.moveTo(5, -74).lineTo(5, -58).stroke({
-      width: 2,
-      color: 0xeeeeee,
-    });
-
-    // Bottom shirt line
-
-    body.moveTo(-16, -40).lineTo(16, -40).stroke({
-      width: 2,
-      color: 0x8e1c1c,
-    });
-
-    this.addChild(this.leftLeg, this.rightLeg);
-
-    this.leftArm = new Container();
-    this.leftArm.position.set(-22, -80);
-
-    const leftArm = new Graphics();
-
-    // Sleeve
-
-    leftArm.roundRect(-5, 0, 10, 32, 5).fill(0xc62828).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    // Shadow
-
-    leftArm.rect(1, 0, 4, 32).fill(0x8e1c1c);
-
-    // Highlight
-
-    leftArm.rect(-3, 2, 2, 28).fill({
-      color: 0xffffff,
-      alpha: 0.18,
-    });
-
-    // Hand
-
-    leftArm.circle(0, 36, 6).fill(0xf2c38b).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    this.leftArm.addChild(leftArm);
-
-    // =====================================
-    // RIGHT ARM
-    // =====================================
-
-    this.rightArm = new Container();
-    this.rightArm.position.set(22, -80);
-
-    const rightArm = new Graphics();
-
-    rightArm.roundRect(-5, 0, 10, 32, 5).fill(0xd32f2f).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    rightArm.rect(1, 0, 4, 32).fill(0x8e1c1c);
-
-    rightArm.rect(-3, 2, 2, 28).fill({
-      color: 0xffffff,
-      alpha: 0.18,
-    });
-
-    rightArm.circle(0, 36, 6).fill(0xf2c38b).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    this.rightArm.addChild(rightArm);
-
-    // =====================================
-    // HEAD
-    // =====================================
-
-    const head = new Graphics();
-
-    // Face
-
-    head
-
-      .roundRect(-18, -122, 36, 36, 8)
-
-      .fill(0xf2c38b)
-
-      .stroke({
-        width: 5,
-        color: 0x111111,
-      });
-
-    // Face shadow
-
-    head
-
-      .moveTo(3, -122)
-      .lineTo(18, -122)
-      .lineTo(18, -86)
-      .lineTo(8, -86)
-      .closePath()
-
-      .fill(0xd8a86f);
-
-    // Face highlight
-
-    head
-
-      .circle(-7, -113, 6)
-
-      .fill({
-        color: 0xffffff,
-        alpha: 0.18,
-      });
-
-    // =====================================
-    // EARS
-    // =====================================
-
-    head
-
-      .circle(-20, -104, 4)
-
-      .fill(0xf2c38b)
-
-      .stroke({
-        width: 3,
-        color: 0x111111,
-      });
-
-    head
-
-      .circle(20, -104, 4)
-
-      .fill(0xf2c38b)
-
-      .stroke({
-        width: 3,
-        color: 0x111111,
-      });
-
-    // =====================================
-    // HAIR
-    // =====================================
-
-    head
-
-      .roundRect(-20, -126, 40, 16, 8)
-
-      .fill(0x2a1f1a)
-
-      .stroke({
-        width: 5,
-        color: 0x111111,
-      });
-
-    // Hair spikes
-
-    head
-
-      .moveTo(-18, -114)
-      .lineTo(-12, -126)
-      .lineTo(-6, -114)
-      .closePath()
-      .fill(0x2a1f1a);
-
-    head
-
-      .moveTo(-4, -114)
-      .lineTo(2, -128)
-      .lineTo(8, -114)
-      .closePath()
-      .fill(0x2a1f1a);
-
-    head
-
-      .moveTo(10, -114)
-      .lineTo(16, -124)
-      .lineTo(20, -114)
-      .closePath()
-      .fill(0x2a1f1a);
-
-    // Hair highlight
-
-    head
-
-      .rect(-15, -123, 18, 3)
-
-      .fill({
-        color: 0xffffff,
-        alpha: 0.12,
-      });
-
-    // =====================================
-    // EYEBROWS
-    // =====================================
-
-    head
-
-      .moveTo(-10, -108)
-      .lineTo(-3, -109)
-
-      .stroke({
-        width: 2,
-        color: 0x3a2415,
-      });
-
-    head
-
-      .moveTo(3, -109)
-      .lineTo(10, -108)
-
-      .stroke({
-        width: 2,
-        color: 0x3a2415,
-      });
-
-    // =====================================
-    // EYES
-    // =====================================
-
-    head
-
-      .circle(-7, -101, 3)
-
-      .fill(0xffffff)
-
-      .stroke({
-        width: 2,
-        color: 0x111111,
-      });
-
-    head
-
-      .circle(7, -101, 3)
-
-      .fill(0xffffff)
-
-      .stroke({
-        width: 2,
-        color: 0x111111,
-      });
-
-    head
-
-      .circle(-7, -101, 1.5)
-
-      .fill(0x111111);
-
-    head
-
-      .circle(7, -101, 1.5)
-
-      .fill(0x111111);
-
-    // Eye shine
-
-    head
-
-      .circle(-6, -102, 0.5)
-
-      .fill(0xffffff);
-
-    head
-
-      .circle(8, -102, 0.5)
-
-      .fill(0xffffff);
-
-    this.addChild(this.leftArm, body, this.rightArm, head);
-    // =====================================
-    // COMIC NAME TAG
-    // =====================================
-
+      .fill(0x2d243b);
+    // Subtle sunset rim light along top of hair
+    hair
+      .moveTo(-12, -14)
+      .quadraticCurveTo(1, -20, 12, -12)
+      .stroke({ width: 2, color: 0xf5a962, alpha: 0.32 });
+    head.addChild(hair);
+
+    this.rig.addChild(head);
+
+    // Sleek minimal dusk name pill
     this.nameTag = new Container();
+    const tagW = 118;
+    const tagH = 30;
 
-    const TAG_WIDTH = 170;
-    const TAG_HEIGHT = 50;
+    const tagBg = new Graphics()
+      .roundRect(-tagW / 2, -172, tagW, tagH, 15)
+      .fill({ color: 0x101526, alpha: 0.88 })
+      .stroke({ width: 1.4, color: 0xf5a962, alpha: 0.72 });
 
-    // Shadow
-
-    const tagShadow = new Graphics();
-
-    tagShadow
-
-      .roundRect(-TAG_WIDTH / 2 + 3, -205 + 4, TAG_WIDTH, TAG_HEIGHT, 14)
-
-      .fill({
-        color: 0x000000,
-        alpha: 0.18,
-      });
-
-    this.nameTag.addChild(tagShadow);
-
-    // Bubble
-
-    const tagBg = new Graphics();
-
-    tagBg
-
-      .roundRect(-TAG_WIDTH / 2, -205, TAG_WIDTH, TAG_HEIGHT, 14)
-
-      .fill(0xffffff)
-
-      .stroke({
-        width: 5,
-        color: 0x111111,
-        join: "round",
-      });
-
-    this.nameTag.addChild(tagBg);
-
-    // Green status dot
-
-    const status = new Graphics();
-
-    status
-
-      .circle(-TAG_WIDTH / 2 + 18, -180, 7)
-
-      .fill(0x45d95b)
-
-      .stroke({
-        width: 3,
-        color: 0x111111,
-      });
-
-    this.nameTag.addChild(status);
-
-    // Name
+    const status = new Graphics()
+      .circle(-tagW / 2 + 15, -157, 3.8)
+      .fill(0x6cc4a1);
 
     const tagText = new Text({
-      text: "PLAYER",
-
+      text: "GAURAV",
       style: {
-        fontFamily: "Arial",
-
-        fontSize: 20,
-
-        fontWeight: "900",
-
-        fill: 0x222222,
+        fontFamily: "JetBrains Mono, Outfit, sans-serif",
+        fontSize: 11.5,
+        fontWeight: "700",
+        letterSpacing: 1.8,
+        fill: 0xf4ede4,
       },
     });
-
     tagText.anchor.set(0.5);
-    tagText.position.set(8, -181);
+    tagText.position.set(8, -157);
 
-    this.nameTag.addChild(tagText);
-
-    const arrow = new Graphics();
-
-    arrow
-
-      .moveTo(0, -155)
-
-      .lineTo(-10, -170)
-
-      .lineTo(10, -170)
-
+    const pointer = new Graphics()
+      .moveTo(0, -135)
+      .lineTo(-5, -142)
+      .lineTo(5, -142)
       .closePath()
+      .fill(0xf5a962);
 
-      .fill(0xffffff)
-
-      .stroke({
-        width: 5,
-        color: 0x111111,
-      });
-
-    this.nameTag.addChild(arrow);
-
-    // Small shine
-
-    const shine = new Graphics();
-
-    shine
-
-      .roundRect(-58, -198, 46, 6, 3)
-
-      .fill({
-        color: 0xffffff,
-        alpha: 0.35,
-      });
-
-    this.nameTag.addChild(shine);
-
-    this.nameTag.alpha = 1;
-
+    this.nameTag.addChild(tagBg, status, tagText, pointer);
     this.addChild(this.nameTag);
-
-    // =====================================
-    // ADD ALL PARTS
-    // =====================================
-
-    this.addChild(
-      this.leftLeg,
-      this.rightLeg,
-      this.rightArm,
-      body,
-      this.leftArm,
-      head,
-    );
   }
 
-  shade(hex, amount) {
-    const r = (hex >> 16) & 255;
-    const g = (hex >> 8) & 255;
-    const b = hex & 255;
+  createLeg(pantColor, shoeColor, x) {
+    const leg = new Container();
+    leg.position.set(x, -43);
 
-    const mix = (c) => {
-      const target = amount < 0 ? 0 : 255;
+    const g = new Graphics();
+    // Tapered trousers
+    g.roundRect(-5, 0, 10, 36, 5).fill(pantColor);
+    // Modern low-top sneaker
+    g.roundRect(-6, 33, 16, 10, 4).fill(shoeColor);
+    // Clean off-white sneaker sole
+    g.roundRect(-6, 40, 16, 3, 1.5).fill(0xf4ede4);
+    // Amber heel accent
+    g.roundRect(-6, 35, 4, 4, 1.5).fill(0xf5a962);
 
-      return Math.round(c + (target - c) * Math.abs(amount));
-    };
-
-    return (mix(r) << 16) | (mix(g) << 8) | mix(b);
+    leg.addChild(g);
+    return leg;
   }
-  addControls() {
-    window.addEventListener("keydown", (e) => {
-      switch (e.code) {
-        case "ArrowLeft":
-        case "KeyA":
-          this.keys.left = true;
-          break;
 
-        case "ArrowRight":
-        case "KeyD":
-          this.keys.right = true;
-          break;
+  createArm(sleeveColor, x) {
+    const arm = new Container();
+    arm.position.set(x, -82);
 
-        case "ArrowUp":
-        case "KeyW":
-          this.keys.up = true;
-          break;
+    const g = new Graphics();
+    // Bomber sleeve
+    g.roundRect(-4.5, 0, 9, 30, 4.5).fill(sleeveColor);
+    // Warm amber cuff band
+    g.roundRect(-4.5, 25, 9, 4, 2).fill(0xf5a962);
+    // Hand
+    g.circle(0, 33, 4.8).fill(0xf0c7a3);
 
-        case "ArrowDown":
-        case "KeyS":
-          this.keys.down = true;
-          break;
-      }
-    });
+    arm.addChild(g);
+    return arm;
+  }
 
-    window.addEventListener("keyup", (e) => {
-      switch (e.code) {
-        case "ArrowLeft":
-        case "KeyA":
-          this.keys.left = false;
-          break;
+  drawEyes(isBlinking) {
+    this.eyes.clear();
+    if (isBlinking) {
+      this.eyes
+        .moveTo(1, 0)
+        .lineTo(5, 0)
+        .stroke({ width: 1.8, color: 0x241d2e, cap: "round" });
+      this.eyes
+        .moveTo(9, 0)
+        .lineTo(12.5, 0)
+        .stroke({ width: 1.8, color: 0x241d2e, cap: "round" });
+    } else {
+      this.eyes.ellipse(3, 0, 1.9, 2.7).fill(0x241d2e);
+      this.eyes.ellipse(10.5, 0, 1.8, 2.6).fill(0x241d2e);
+      this.eyes.circle(3.6, -1.0, 0.7).fill(0xffffff);
+      this.eyes.circle(11.1, -1.0, 0.7).fill(0xffffff);
+    }
+  }
 
-        case "ArrowRight":
-        case "KeyD":
-          this.keys.right = false;
-          break;
+  updateScarf(dt, speedFactor) {
+    this.scarfPhase += dt * (0.09 + speedFactor * 0.14);
+    const wave1 = Math.sin(this.scarfPhase) * (3 + speedFactor * 5);
+    const wave2 = Math.cos(this.scarfPhase * 1.15) * (4 + speedFactor * 7);
+    const trail = 18 + speedFactor * 22;
 
-        case "ArrowUp":
-        case "KeyW":
-          this.keys.up = false;
-          break;
+    this.scarfTail.clear();
+    this.scarfTail
+      .moveTo(0, 0)
+      .bezierCurveTo(
+        -trail * 0.45,
+        wave1,
+        -trail * 0.85,
+        6 + wave2,
+        -trail,
+        14 + wave2,
+      )
+      .stroke({ width: 8, color: 0xe87d72, cap: "round" });
 
-        case "ArrowDown":
-        case "KeyS":
-          this.keys.down = false;
-          break;
-      }
-    });
+    // Subtle warm golden scarf tip accent
+    this.scarfTail
+      .circle(-trail, 14 + wave2, 3.2)
+      .fill({ color: 0xf5a962, alpha: 0.9 });
   }
 
   waveHand(deltaTime) {
     if (this.destroyed) return;
     this.waveTime ??= 0;
-    this.waveTime += (deltaTime || 1) * 0.15;
-
+    this.waveTime += (deltaTime || 1) * 0.14;
     if (this.rightArm) {
-      this.rightArm.rotation = -Math.PI / 1.5 + Math.sin(this.waveTime) * 0.5;
+      this.rightArm.rotation = -Math.PI / 1.45 + Math.sin(this.waveTime) * 0.42;
     }
+    this.updateScarf(deltaTime || 1, 0.15);
   }
 
   update(delta, groundY, worldWidth) {
+    const dt = delta || 1;
+    const t = performance.now() * 0.001;
+
+    // Blinking animation
+    this.blinkTimer -= dt * 0.0166;
+    if (this.blinkTimer <= 0 && this.blinkTimer > -0.14) {
+      this.drawEyes(true);
+    } else if (this.blinkTimer <= -0.14) {
+      this.drawEyes(false);
+      this.blinkTimer = 2.6 + Math.random() * 2.8;
+    }
+
     if (!this.canControl) {
       this.velocityX = 0;
-      this.leftLeg.rotation = 0;
-      this.rightLeg.rotation = 0;
-      this.leftArm.rotation = 0;
-      this.rightArm.rotation = 0;
+      this.leftLeg.rotation *= 0.82;
+      this.rightLeg.rotation *= 0.82;
+      this.leftArm.rotation *= 0.82;
+      this.rightArm.rotation *= 0.82;
+      this.rig.y = Math.sin(t * 2.2) * 1.4;
+      this.updateScarf(dt, 0.1);
       return;
     }
 
     // Horizontal Movement
     if (this.keys["ArrowLeft"] || this.keys["KeyA"]) {
       this.velocityX = -this.speed;
+      this.facing = -1;
     } else if (this.keys["ArrowRight"] || this.keys["KeyD"]) {
       this.velocityX = this.speed;
+      this.facing = 1;
     } else {
       this.velocityX = 0;
     }
 
-    this.x += this.velocityX * delta;
+    this.x += this.velocityX * dt;
 
     // Jump
     if (
@@ -678,62 +304,74 @@ export class Player extends Container {
     ) {
       this.velocityY = this.jumpForce;
       this.isGrounded = false;
+      this.rig.scale.set(this.facing * 0.88, 1.12);
     }
 
     // Gravity
-    this.velocityY += this.gravity * delta;
+    const wasGrounded = this.isGrounded;
+    this.velocityY += this.gravity * dt;
+    this.y += this.velocityY * dt;
 
-    this.y += this.velocityY * delta;
-    const PLAYER_HALF_WIDTH = 12;
-
-    if (this.x < PLAYER_HALF_WIDTH) {
-      this.x = PLAYER_HALF_WIDTH;
-    }
-
-    // Right boundary
+    const PLAYER_HALF_WIDTH = 18;
+    if (this.x < PLAYER_HALF_WIDTH) this.x = PLAYER_HALF_WIDTH;
     if (this.x > worldWidth - PLAYER_HALF_WIDTH) {
       this.x = worldWidth - PLAYER_HALF_WIDTH;
     }
 
-    // Ground Collision
     if (this.y >= groundY) {
       this.y = groundY;
-
+      if (!wasGrounded && this.velocityY > 5) {
+        this.rig.scale.set(this.facing * 1.12, 0.9);
+      }
       this.velocityY = 0;
-
       this.isGrounded = true;
     }
 
-    if (this.velocityX !== 0) {
-      const t = performance.now() * 0.015;
+    // Smoothly return squash/stretch to neutral
+    this.rig.scale.x += (this.facing - this.rig.scale.x) * 0.22 * dt;
+    this.rig.scale.y += (1.0 - this.rig.scale.y) * 0.18 * dt;
 
-      this.leftLeg.rotation = Math.sin(t) * 0.5;
-      this.rightLeg.rotation = -Math.sin(t) * 0.5;
+    // Ground shadow scales based on height above promenade
+    const heightAbove = Math.max(0, groundY - this.y);
+    const shadowScale = Math.max(0.45, 1 - heightAbove / 260);
+    this.shadow.scale.set(shadowScale, shadowScale);
+    this.shadow.y = heightAbove;
 
-      this.leftArm.rotation = -Math.sin(t) * 0.35;
-      this.rightArm.rotation = Math.sin(t) * 0.35;
+    const isMoving = this.velocityX !== 0;
+    const speedFactor = Math.abs(this.velocityX) / this.speed;
 
-      this.scale.x = this.velocityX > 0 ? 1 : -1;
+    if (isMoving && this.isGrounded) {
+      const walkT = t * 10.5;
+      this.leftLeg.rotation = Math.sin(walkT) * 0.48;
+      this.rightLeg.rotation = -Math.sin(walkT) * 0.48;
+      this.leftArm.rotation = -Math.sin(walkT) * 0.36;
+      this.rightArm.rotation = Math.sin(walkT) * 0.36;
+      this.rig.y = -Math.abs(Math.sin(walkT)) * 4;
+      this.rig.rotation = this.facing * 0.045;
+    } else if (!this.isGrounded) {
+      this.leftLeg.rotation = 0.25;
+      this.rightLeg.rotation = -0.35;
+      this.leftArm.rotation = -0.4;
+      this.rightArm.rotation = 0.3;
+      this.rig.y = 0;
+      this.rig.rotation = this.facing * 0.03;
     } else {
-      this.leftLeg.rotation = 0;
-      this.rightLeg.rotation = 0;
-
-      this.leftArm.rotation = 0;
-      this.rightArm.rotation = 0;
+      // Gentle breathing idle
+      this.leftLeg.rotation *= 0.8;
+      this.rightLeg.rotation *= 0.8;
+      this.leftArm.rotation *= 0.8;
+      this.rightArm.rotation *= 0.8;
+      this.rig.y = Math.sin(t * 2.4) * 1.5;
+      this.rig.rotation *= 0.8;
     }
 
-    if (this.velocityX !== 0) {
+    this.updateScarf(dt, isMoving ? speedFactor : 0.15);
+
+    if (isMoving) {
       this.showNameTag = false;
     }
-
     const targetAlpha = this.showNameTag ? 1 : 0;
     this.nameTag.alpha += (targetAlpha - this.nameTag.alpha) * 0.1;
-
-    const t = performance.now() * 0.003;
-
-    this.nameTag.y = Math.sin(t) * 4;
-    // const s = 1 + Math.sin(t * 1.5) * 0.03;
-
-    // this.nameTag.scale.set(s);
+    this.nameTag.y = Math.sin(t * 2.6) * 3;
   }
 }

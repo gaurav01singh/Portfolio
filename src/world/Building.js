@@ -1,5 +1,10 @@
 import { Container, Graphics } from "pixi.js";
 
+/**
+ * Building (Atmospheric Dusk Edition)
+ * Harmonized mid-ground silhouettes with soft warm amber windows and subtle
+ * atmospheric shading (no thick black comic borders).
+ */
 export class Building extends Container {
   constructor() {
     super();
@@ -10,165 +15,82 @@ export class Building extends Container {
   create() {
     const g = new Graphics();
 
-    const width = 70 + Math.random() * 80;
-    const height = 160 + Math.random() * 220;
+    const width = 76 + Math.random() * 88;
+    const height = 165 + Math.random() * 235;
 
-    const color = [0x2d2a36, 0x241d3b, 0x2c2545, 0x352c55][
-      Math.floor(Math.random() * 4)
-    ];
+    const palette = [0x1f2038, 0x25203e, 0x1e253b, 0x2b2442];
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const shadow = this.shade(color, -0.26);
+    const rim = this.shade(color, 0.14);
 
-    const shadow = this.shade(color, -0.35);
+    // Main silhouette
+    g.roundRect(-width / 2, -height, width, height, 6).fill(color);
 
-    // ====================================
-    // BUILDING
-    // ====================================
-
-    g.roundRect(-width / 2, -height, width, height, 6)
-      .fill(color)
-      .stroke({
-        width: 4,
-        color: 0x111111,
-        join: "round",
-      });
-
-    // ====================================
-    // CEL SHADOW
-    // ====================================
-
-    g.rect(width * 0.15, -height, width * 0.35, height).fill(shadow);
-
-    // ====================================
-    // TOP HIGHLIGHT
-    // ====================================
-
-    g.rect(-width / 2 + 4, -height + 4, width - 8, 6).fill({
-      color: 0xffffff,
-      alpha: 0.22,
+    // Soft side shadow plane
+    g.rect(width * 0.18, -height, width * 0.32, height).fill({
+      color: shadow,
+      alpha: 0.72,
     });
 
-    // ====================================
-    // ROOF
-    // ====================================
+    // Subtle twilight roof edge highlight
+    g.rect(-width / 2 + 2, -height + 1, width - 4, 3).fill({
+      color: 0xf5a962,
+      alpha: 0.12,
+    });
 
+    // Roof variations
     const roof = Math.floor(Math.random() * 4);
-
     switch (roof) {
       case 0:
-        g.roundRect(-width / 2, -height - 8, width, 8, 3)
-          .fill(color)
-          .stroke({
-            width: 4,
-            color: 0x111111,
-          });
-
+        g.roundRect(-width / 2 - 2, -height - 7, width + 4, 7, 3).fill(rim);
         break;
-
       case 1:
         g.moveTo(-width / 2, -height)
-          .lineTo(0, -height - 25)
+          .lineTo(0, -height - 24)
           .lineTo(width / 2, -height)
           .closePath()
-          .fill(color)
-          .stroke({
-            width: 4,
-            color: 0x111111,
-          });
-
+          .fill(shadow);
         break;
-
       case 2:
-        g.roundRect(-12, -height - 25, 24, 25, 4)
-          .fill(color)
-          .stroke({
-            width: 4,
-            color: 0x111111,
-          });
-
+        g.roundRect(-14, -height - 22, 28, 22, 4).fill(rim);
         break;
-
       case 3:
-        g.roundRect(-width / 2, -height - 6, width * 0.45, 6, 3)
-          .fill(color)
-          .stroke({
-            width: 4,
-            color: 0x111111,
-          });
-
+        g.roundRect(-width / 2 + 6, -height - 8, width * 0.44, 8, 3).fill(rim);
         break;
     }
 
-    // ====================================
-    // ANTENNA
-    // ====================================
-
+    // Subtle antenna with warm coral aviation beacon
     if (Math.random() > 0.6) {
-      g.rect(-1, -height - 40, 3, 40).fill(0x666666);
-
-      g.circle(0, -height - 42, 5)
-        .fill(0xff4b4b)
-        .stroke({
-          width: 2,
-          color: 0x111111,
-        });
+      g.rect(-1, -height - 38, 2, 38).fill(rim);
+      g.circle(0, -height - 40, 3.5).fill({ color: 0xe87d72, alpha: 0.8 });
     }
 
-    // ====================================
-    // WATER TANK
-    // ====================================
-
-    if (Math.random() > 0.7) {
-      g.roundRect(width * 0.2, -height - 18, 22, 18, 4)
-        .fill(0x555555)
-        .stroke({
-          width: 3,
-          color: 0x111111,
-        });
-    }
-
-    // ====================================
-    // WINDOWS
-    // ====================================
-
-    const cols = Math.floor(width / 22);
-    const rows = Math.floor(height / 22);
+    // Glowing warm dusk windows
+    const cols = Math.floor((width - 18) / 20);
+    const rows = Math.floor((height - 36) / 24);
 
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        if (Math.random() < 0.15) continue;
+        if (Math.random() < 0.22) continue;
 
-        const wx = -width / 2 + 8 + x * 20;
-        const wy = -height + 10 + y * 20;
+        const wx = -width / 2 + 12 + x * 20;
+        const wy = -height + 16 + y * 24;
+        const roll = Math.random();
 
-        const lit = Math.random() > 0.35;
-
-        g.roundRect(wx, wy, 10, 12, 2)
-          .fill(lit ? 0xffd96b : 0x222222)
-          .stroke({
-            width: 2,
-            color: 0x111111,
+        if (roll > 0.42) {
+          const wColor =
+            roll > 0.84 ? 0xfbe3b5 : roll > 0.65 ? 0xf5a962 : 0xe8946b;
+          g.roundRect(wx, wy, 9, 12, 2).fill({
+            color: wColor,
+            alpha: 0.35 + Math.random() * 0.45,
           });
-
-        if (lit) {
-          g.rect(wx + 1, wy + 1, 8, 2).fill({
-            color: 0xffffff,
-            alpha: 0.45,
+        } else {
+          g.roundRect(wx, wy, 9, 12, 2).fill({
+            color: 0x14172a,
+            alpha: 0.55,
           });
         }
       }
-    }
-
-    // ====================================
-    // VERTICAL COMIC LINES
-    // ====================================
-
-    for (let x = -width / 2 + 18; x < width / 2; x += 28) {
-      g.moveTo(x, -height + 8)
-        .lineTo(x, -6)
-        .stroke({
-          width: 1.5,
-          color: this.shade(color, -0.45),
-          alpha: 0.4,
-        });
     }
 
     this.addChild(g);
@@ -181,7 +103,6 @@ export class Building extends Container {
 
     const mix = (c) => {
       const target = amount < 0 ? 0 : 255;
-
       return Math.round(c + (target - c) * Math.abs(amount));
     };
 

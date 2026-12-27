@@ -7,8 +7,8 @@ import { createSkillsShader } from "../utils/RoomShaders";
 export class SkillsRoom extends Room {
   constructor(app) {
     super(app, {
-      accentColor: PORTFOLIO.skills.accentColor ?? 0xfacc15,
-      title: "Alpine Highway of Mastery · Categorized Skill Stones",
+      accentColor: PORTFOLIO.skills.accentColor ?? 0xf5a962,
+      title: "Skills · Mountain Pass",
       type: "Mountain Pass",
       icon: "",
     });
@@ -36,32 +36,16 @@ export class SkillsRoom extends Room {
     }
 
     // ============================================
-    // 1. SKY GRADIENT, SUN & MOUNTAIN PEAKS
+    // 1. SMOOTH TWILIGHT ALPINE SKY & SUN
     // ============================================
-    const skyGfx = new Graphics();
     const horizonY = floorY * 0.42;
-
-    const skyStops = [
-      { y: 0, color: 0x0a1426 },
-      { y: horizonY * 0.35, color: 0x12243d },
-      { y: horizonY * 0.65, color: 0x1e3a5f },
-      { y: horizonY * 0.88, color: 0x3b5f7e },
-      { y: horizonY, color: 0xfde047 },
-    ];
-
-    for (let i = 0; i < skyStops.length - 1; i++) {
-      const top = skyStops[i];
-      const bot = skyStops[i + 1];
-      const bandH = bot.y - top.y;
-      const subSteps = 6;
-      for (let s = 0; s < subSteps; s++) {
-        const t = s / subSteps;
-        const cy = top.y + t * bandH;
-        const ch = bandH / subSteps + 1;
-        const color = this.interpolateColor(top.color, bot.color, t);
-        skyGfx.rect(0, cy, rw, ch).fill(color);
-      }
-    }
+    const skyGfx = this.createSmoothGradientRect(0, 0, rw, horizonY + 12, [
+      [0, "#101526"],
+      [0.34, "#1e2447"],
+      [0.64, "#4b3863"],
+      [0.86, "#a65d4b"],
+      [1, "#e69e66"],
+    ]);
     this.backgroundLayer.addChild(skyGfx);
 
     // Glowing Alpine Morning Sun
@@ -71,10 +55,10 @@ export class SkillsRoom extends Room {
     sunContainer.position.set(sunX, sunY);
 
     const sunHalo = new Graphics();
-    sunHalo.circle(0, 0, 80).fill({ color: 0xfef08a, alpha: 0.12 });
-    sunHalo.circle(0, 0, 52).fill({ color: 0xfef08a, alpha: 0.24 });
-    sunHalo.circle(0, 0, 32).fill({ color: 0xffedd5, alpha: 0.42 });
-    sunHalo.circle(0, 0, 20).fill(0xffffff);
+    sunHalo.circle(0, 0, 96).fill({ color: 0xf5a962, alpha: 0.08 });
+    sunHalo.circle(0, 0, 62).fill({ color: 0xfbe3b5, alpha: 0.16 });
+    sunHalo.circle(0, 0, 38).fill({ color: 0xffe8c2, alpha: 0.32 });
+    sunHalo.circle(0, 0, 24).fill(0xfff1d6);
 
     sunContainer.addChild(sunHalo);
     this.backgroundLayer.addChild(sunContainer);
@@ -128,7 +112,8 @@ export class SkillsRoom extends Room {
     // 4. FOREGROUND MOUNTAIN OVERLOOK TERRACE
     // ============================================
     const floor = new Graphics();
-    floor.rect(0, floorY, rw, rh - floorY).fill(0x131a26);
+    floor.rect(0, floorY, rw, rh - floorY).fill(0x13192d);
+    floor.rect(0, floorY, rw, 2).fill({ color: 0xf5a962, alpha: 0.28 });
 
     // Stone / Asphalt Highway Texture
     for (let fx = 0; fx < rw; fx += 55) {
@@ -162,77 +147,105 @@ export class SkillsRoom extends Room {
     this.foregroundLayer.addChild(floor);
 
     // ============================================
-    // 5. CATEGORIZED SKILL STONE TERRACES & STATIONS
+    // 5. SPACIOUS CENTERED DUSK SKILL CATEGORY PANELS
     // ============================================
-    const startX = 64;
-    const contentW = rw - 128;
-    let currentY = 72;
+    const boardW = Math.min(rw - 120, 1680);
+    const boardX = (rw - boardW) / 2;
+    const panelGap = 24;
+    const halfW = (boardW - panelGap) / 2;
+    const startY = 176;
 
-    this.skillGroups.forEach((grp) => {
-      if (!grp.nodes || grp.nodes.length === 0) return;
+    // Clean balanced 2-column grid layout (full width for largest category)
+    const layoutPlan = [
+      { idx: 0, x: boardX, y: startY, w: halfW, h: 152 }, // Languages
+      { idx: 2, x: boardX + halfW + panelGap, y: startY, w: halfW, h: 152 }, // Databases
+      { idx: 1, x: boardX, y: startY + 176, w: boardW, h: 168 }, // Technologies & Tools
+      { idx: 3, x: boardX, y: startY + 368, w: halfW, h: 162 }, // Frameworks
+      {
+        idx: 4,
+        x: boardX + halfW + panelGap,
+        y: startY + 368,
+        w: halfW,
+        h: 162,
+      }, // Soft Skills
+    ];
 
-      const groupContainer = new Container();
-      groupContainer.position.set(startX, currentY);
+    layoutPlan.forEach((slot) => {
+      const grp = this.skillGroups[slot.idx];
+      if (!grp || !grp.nodes || grp.nodes.length === 0) return;
 
-      // Category Header Milestone Signpost
-      const catHeader = new Container();
+      const accent = grp.color ?? 0xf5a962;
+      const panelCont = new Container();
+      panelCont.position.set(slot.x, slot.y);
 
-      // Category Milestone Plate
+      // Soft elevated dusk glass panel
+      const pShadow = new Graphics()
+        .roundRect(4, 6, slot.w, slot.h, 18)
+        .fill({ color: 0x060812, alpha: 0.45 });
+      const pBg = new Graphics()
+        .roundRect(0, 0, slot.w, slot.h, 18)
+        .fill({ color: 0x13192d, alpha: 0.88 })
+        .stroke({ width: 1.5, color: accent, alpha: 0.42 });
+      const pBar = new Graphics()
+        .roundRect(24, 0, Math.min(180, slot.w - 48), 3, 2)
+        .fill({ color: accent, alpha: 0.9 });
+
       const catTxt = new Text({
-        text: `${grp.category.toUpperCase()}:`,
+        text: grp.category.toUpperCase(),
         style: {
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          fontSize: 16.5,
-          fontWeight: "900",
-          fill: 0xffffff,
-          letterSpacing: 1.2,
+          fontFamily: "JetBrains Mono, Outfit, sans-serif",
+          fontSize: 13.5,
+          fontWeight: "700",
+          fill: accent,
+          letterSpacing: 1.8,
         },
       });
-      catTxt.position.set(28, 6);
+      catTxt.position.set(28, 20);
 
-      const catBadge = new Graphics();
-      // Classic Silver Pip
-      catBadge
-        .moveTo(8, 16)
-        .lineTo(15, 9)
-        .lineTo(22, 16)
-        .lineTo(15, 23)
-        .closePath()
-        .fill(0xffffff);
+      const countTxt = new Text({
+        text: `${grp.nodes.length} ${grp.nodes.length === 1 ? "SKILL" : "SKILLS"}`,
+        style: {
+          fontFamily: "JetBrains Mono, monospace",
+          fontSize: 11,
+          fontWeight: "600",
+          fill: 0xa99fc4,
+          letterSpacing: 1,
+        },
+      });
+      countTxt.anchor.set(1, 0);
+      countTxt.position.set(slot.w - 28, 22);
 
-      const headerW = catTxt.width + 44;
-      const headerBg = new Graphics()
-        .roundRect(0, 0, headerW, 34, 8)
-        .fill({ color: 0x0f172a, alpha: 0.88 })
-        .stroke({ width: 1.5, color: 0x475569, alpha: 0.9 });
+      const sep = new Graphics()
+        .moveTo(28, 48)
+        .lineTo(slot.w - 28, 48)
+        .stroke({ width: 1, color: 0xf4ede4, alpha: 0.08 });
 
-      catHeader.addChild(headerBg, catBadge, catTxt);
-      groupContainer.addChild(catHeader);
+      panelCont.addChild(pShadow, pBg, pBar, catTxt, countTxt, sep);
 
-      // Skill Stones for this Category
-      const stonesContainer = new Container();
-      stonesContainer.position.set(0, 44);
-
+      // Clean spacious skill pills inside panel
+      const innerX = 28;
+      const innerW = slot.w - 56;
       let stoneX = 0;
       let stoneY = 0;
-      const stoneH = 54;
-      const stoneGapX = 16;
-      const stoneGapY = 14;
+      const stoneH = 44;
+      const stoneGapX = 12;
+      const stoneGapY = 12;
+
+      const stonesContainer = new Container();
+      stonesContainer.position.set(innerX, 68);
 
       grp.nodes.forEach((node) => {
-        // Measure stone width based on skill name
         const tempName = new Text({
           text: node.name,
           style: {
-            fontFamily: "system-ui, -apple-system, sans-serif",
-            fontSize: 15.5,
-            fontWeight: "800",
+            fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
+            fontSize: 15,
+            fontWeight: "600",
           },
         });
-        const stoneW = Math.max(140, tempName.width + 54);
+        const stoneW = Math.max(120, tempName.width + 44);
 
-        // Wrap to next line if stone overflows
-        if (stoneX + stoneW > contentW && stoneX > 0) {
+        if (stoneX + stoneW > innerW && stoneX > 0) {
           stoneX = 0;
           stoneY += stoneH + stoneGapY;
         }
@@ -243,45 +256,55 @@ export class SkillsRoom extends Room {
         stoneCont.cursor = "pointer";
 
         const stoneSpring = new Spring(1.0, 260, 14);
+        const sBg = new Graphics()
+          .roundRect(-stoneW / 2, -stoneH / 2, stoneW, stoneH, 22)
+          .fill({ color: 0x1d2540, alpha: 0.96 })
+          .stroke({ width: 1.4, color: accent, alpha: 0.45 });
 
-        // Stone Drop Shadow
-        const sShadow = new Graphics()
-          .roundRect(-stoneW / 2 + 3, -stoneH / 2 + 5, stoneW, stoneH, 10)
-          .fill({ color: 0x000000, alpha: 0.65 });
+        const dot = new Graphics()
+          .circle(-stoneW / 2 + 16, 0, 3.5)
+          .fill(accent);
 
-        // Sculpted 0.5 Alpha Mountain Stone Body
-        const sBg = new Graphics();
-        this.drawCategorizedStone(sBg, stoneW, stoneH, 0x94a3b8, false);
-
-        // Engraved Skill Title
         const nameTxt = new Text({
           text: node.name,
           style: {
-            fontFamily: "system-ui, -apple-system, sans-serif",
-            fontSize: 15.5,
-            fontWeight: "800",
-            fill: 0xffffff,
-            letterSpacing: 0.4,
+            fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
+            fontSize: 15,
+            fontWeight: "600",
+            fill: 0xf4ede4,
           },
         });
-        nameTxt.position.set(-stoneW / 2 + 24, -9);
+        nameTxt.anchor.set(0, 0.5);
+        nameTxt.position.set(-stoneW / 2 + 28, 0);
 
-        // Info hint icon
-        const infoPip = new Graphics();
-        infoPip
-          .circle(stoneW / 2 - 14, 0, 3.5)
-          .fill({ color: 0x94a3b8, alpha: 0.85 });
-
-        stoneCont.addChild(sShadow, sBg, nameTxt, infoPip);
+        stoneCont.addChild(sBg, dot, nameTxt);
 
         stoneCont.on("pointerover", () => {
-          stoneSpring.target = 1.08;
-          this.drawCategorizedStone(sBg, stoneW, stoneH, 0x94a3b8, true);
+          stoneSpring.target = 1.06;
+          sBg
+            .clear()
+            .roundRect(-stoneW / 2, -stoneH / 2, stoneW, stoneH, 22)
+            .fill({ color: accent, alpha: 0.95 })
+            .stroke({ width: 1.5, color: 0xf4ede4 });
+          dot
+            .clear()
+            .circle(-stoneW / 2 + 16, 0, 3.5)
+            .fill(0x101526);
+          nameTxt.style.fill = 0x101526;
         });
 
         stoneCont.on("pointerout", () => {
           stoneSpring.target = 1.0;
-          this.drawCategorizedStone(sBg, stoneW, stoneH, 0x94a3b8, false);
+          sBg
+            .clear()
+            .roundRect(-stoneW / 2, -stoneH / 2, stoneW, stoneH, 22)
+            .fill({ color: 0x1d2540, alpha: 0.96 })
+            .stroke({ width: 1.4, color: accent, alpha: 0.45 });
+          dot
+            .clear()
+            .circle(-stoneW / 2 + 16, 0, 3.5)
+            .fill(accent);
+          nameTxt.style.fill = 0xf4ede4;
         });
 
         stoneCont.on("pointerdown", () => {
@@ -303,10 +326,8 @@ export class SkillsRoom extends Room {
         stoneX += stoneW + stoneGapX;
       });
 
-      groupContainer.addChild(stonesContainer);
-      this.furnitureLayer.addChild(groupContainer);
-
-      currentY += 48 + stoneY + stoneH + 18;
+      panelCont.addChild(stonesContainer);
+      this.furnitureLayer.addChild(panelCont);
     });
 
     // Ambient Mountain Breeze Particles

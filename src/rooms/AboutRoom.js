@@ -7,8 +7,8 @@ import { createAboutShader } from "../utils/RoomShaders";
 export class AboutRoom extends Room {
   constructor(app) {
     super(app, {
-      accentColor: PORTFOLIO.about.accentColor ?? 0xffffff,
-      title: `${PORTFOLIO.about.title} · ${PORTFOLIO.about.fullName}`,
+      accentColor: PORTFOLIO.about.accentColor ?? 0x6cc4a1,
+      title: "About · Observatory",
       type: "Observatory",
       icon: "",
     });
@@ -34,31 +34,15 @@ export class AboutRoom extends Room {
     }
 
     // ============================================
-    // 1. DEEP SPACE SKY & INTERSTELLAR NEBULA
+    // 1. SMOOTH DUSK OBSERVATORY SKY
     // ============================================
-    const skyGfx = new Graphics();
-
-    const skyStops = [
-      { y: 0, color: 0x030712 },
-      { y: floorY * 0.35, color: 0x070d1e },
-      { y: floorY * 0.65, color: 0x0f172a },
-      { y: floorY * 0.88, color: 0x1e1b4b },
-      { y: floorY, color: 0x312e81 },
-    ];
-
-    for (let i = 0; i < skyStops.length - 1; i++) {
-      const top = skyStops[i];
-      const bot = skyStops[i + 1];
-      const bandH = bot.y - top.y;
-      const subSteps = 6;
-      for (let s = 0; s < subSteps; s++) {
-        const t = s / subSteps;
-        const cy = top.y + t * bandH;
-        const ch = bandH / subSteps + 1;
-        const color = this.interpolateColor(top.color, bot.color, t);
-        skyGfx.rect(0, cy, rw, ch).fill(color);
-      }
-    }
+    const skyGfx = this.createSmoothGradientRect(0, 0, rw, floorY + 2, [
+      [0, "#0b1021"],
+      [0.36, "#181e3d"],
+      [0.68, "#362b56"],
+      [0.9, "#784858"],
+      [1, "#a86452"],
+    ]);
     this.backgroundLayer.addChild(skyGfx);
 
     // Glowing Celestial Moon
@@ -68,15 +52,15 @@ export class AboutRoom extends Room {
     moonCont.position.set(moonX, moonY);
 
     const moonHalo = new Graphics();
-    moonHalo.circle(0, 0, 80).fill({ color: 0xe0e7ff, alpha: 0.08 });
-    moonHalo.circle(0, 0, 52).fill({ color: 0xe0e7ff, alpha: 0.16 });
-    moonHalo.circle(0, 0, 32).fill({ color: 0xf8fafc, alpha: 0.35 });
-    moonHalo.circle(0, 0, 22).fill(0xffffff);
+    moonHalo.circle(0, 0, 96).fill({ color: 0xf7cfa0, alpha: 0.05 });
+    moonHalo.circle(0, 0, 62).fill({ color: 0xf9dcb3, alpha: 0.11 });
+    moonHalo.circle(0, 0, 38).fill({ color: 0xffe8c6, alpha: 0.22 });
+    moonHalo.circle(0, 0, 26).fill(0xfff1d6);
 
-    // Subtle moon craters
-    moonHalo.circle(-6, -4, 4).fill({ color: 0xc7d2fe, alpha: 0.5 });
-    moonHalo.circle(5, 6, 3).fill({ color: 0xc7d2fe, alpha: 0.45 });
-    moonHalo.circle(7, -6, 2.5).fill({ color: 0xc7d2fe, alpha: 0.4 });
+    // Subtle warm moon craters
+    moonHalo.circle(-7, -5, 4).fill({ color: 0xe6cfa4, alpha: 0.55 });
+    moonHalo.circle(6, 7, 3.5).fill({ color: 0xe6cfa4, alpha: 0.45 });
+    moonHalo.circle(7, -7, 2.5).fill({ color: 0xe6cfa4, alpha: 0.42 });
 
     moonCont.addChild(moonHalo);
     this.backgroundLayer.addChild(moonCont);
@@ -134,7 +118,8 @@ export class AboutRoom extends Room {
     // 2. OBSERVATORY STONE TERRACE & PROPS
     // ============================================
     const floor = new Graphics();
-    floor.rect(0, floorY, rw, rh - floorY).fill(0x0f172a);
+    floor.rect(0, floorY, rw, rh - floorY).fill(0x13192d);
+    floor.rect(0, floorY, rw, 2).fill({ color: 0xf5a962, alpha: 0.28 });
 
     // Stone Terrace Pavers
     for (let fx = 0; fx < rw; fx += 60) {
@@ -176,10 +161,10 @@ export class AboutRoom extends Room {
     // 3. THREE FROSTED OBSIDIAN DOSSIER STATIONS (FROM PORTFOLIO.JS)
     // ============================================
     const stationW = Math.min(500, (rw - 140) / 3);
-    const stationH = 460;
+    const stationH = 440;
     const stationGap = 32;
     const startX = (rw - (stationW * 3 + stationGap * 2)) / 2 + stationW / 2;
-    const cardY = 86 + stationH / 2;
+    const cardY = 178 + stationH / 2;
 
     // --- Station 1: VOYAGER BIOGRAPHY (Left) ---
     this.createVoyagerStation(startX, cardY, stationW, stationH);

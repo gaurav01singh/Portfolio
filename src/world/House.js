@@ -8,6 +8,11 @@ export class House extends Container {
   }
 
   async build() {
+    // Soft warm welcome glow around the starting house
+    const glow = new Graphics();
+    glow.ellipse(-15, 2, 110, 22).fill({ color: 0xf5a962, alpha: 0.14 });
+    this.addChild(glow);
+
     let texture = null;
     try {
       texture = Assets.get("home") || Assets.get("./assets/home.png");
@@ -31,33 +36,40 @@ export class House extends Container {
     } else {
       const house = new Graphics();
       house
-        .rect(-90, -150, 180, 150)
-        .fill(0x2c2140)
-        .stroke({ width: 3, color: 0xffcf7a });
+        .roundRect(-90, -150, 180, 150, 10)
+        .fill(0x28233f)
+        .stroke({ width: 2, color: 0xf5a962 });
       house
-        .moveTo(-100, -150)
-        .lineTo(0, -215)
-        .lineTo(100, -150)
+        .moveTo(-102, -150)
+        .lineTo(0, -216)
+        .lineTo(102, -150)
         .closePath()
-        .fill(0xffcf7a);
-      house.roundRect(20, -84, 44, 84, 4).fill(0x0d0a16);
+        .fill(0xe8946b);
+      house.roundRect(20, -84, 44, 84, 6).fill(0x131626);
       this.addChild(house);
     }
 
-    // HOME label
+    // Sleek dusk HOME plaque
+    const plate = new Graphics()
+      .roundRect(-62, -172, 94, 34, 17)
+      .fill({ color: 0x101526, alpha: 0.88 })
+      .stroke({ width: 1.5, color: 0xf5a962, alpha: 0.65 });
+
     const label = new Text({
       text: "HOME",
       style: {
-        fontFamily: "Sans Serif",
-        fontSize: 24,
-        fill: 0xffcf7a,
-        fontWeight: "bold",
+        fontFamily: "JetBrains Mono, Outfit, sans-serif",
+        fontSize: 13,
+        fill: 0xf4ede4,
+        fontWeight: "700",
+        letterSpacing: 2,
       },
     });
 
     label.anchor.set(0.5);
-    label.position.set(-15, -150);
+    label.position.set(-15, -155);
 
-    this.addChild(label);
+    this.addChild(plate, label);
   }
 }
+

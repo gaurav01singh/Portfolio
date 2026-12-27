@@ -1,21 +1,34 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, FillGradient, Graphics, Text } from "pixi.js";
 
+/**
+ * PortfolioBuilding (Stylized Indie Dusk Architecture)
+ * Replaces the thick-outlined comic shapes with layered architectural facades,
+ * warm interior window glows, glass reflections, subtle rim lighting, and
+ * soft promenade light pools tailored to the Atmospheric Dusk palette.
+ */
 export class PortfolioBuilding extends Container {
   constructor(data) {
     super();
 
     this.data = data;
+    this.baseScale = 1.0;
+    this.targetScale = 1.0;
+    this.ambientGlows = [];
+    this.smokePuffs = [];
+    this.beacon = null;
 
     this.build();
     this.eventMode = "static";
     this.cursor = "pointer";
 
     this.on("pointerover", () => {
-      this.scale.set(1.02);
+      this.targetScale = 1.028;
+      if (this.hoverGlow) this.hoverGlow.alpha = 0.24;
     });
 
     this.on("pointerout", () => {
-      this.scale.set(1.0);
+      this.targetScale = 1.0;
+      if (this.hoverGlow) this.hoverGlow.alpha = 0.1;
     });
 
     this.on("pointertap", () => {
@@ -23,958 +36,575 @@ export class PortfolioBuilding extends Container {
     });
   }
 
+  shade(hex, amt) {
+    const r = (hex >> 16) & 0xff;
+    const g = (hex >> 8) & 0xff;
+    const b = hex & 0xff;
+    const mix = (c) => {
+      const target = amt < 0 ? 0 : 255;
+      return Math.round(c + (target - c) * Math.abs(amt));
+    };
+    return (mix(r) << 16) | (mix(g) << 8) | mix(b);
+  }
+
   build() {
-    this.createShadow();
+    this.createGroundGlow();
 
     switch (this.data.id) {
       case "about":
-        this.createHouse();
+        this.createLoftHouse();
         break;
-
       case "skills":
-        this.createOffice();
+        this.createTechHub();
         break;
-
       case "experience":
-        this.createTower();
+        this.createTowerHQ();
         break;
-
-      case "education":
-        this.createSchool();
-        break;
-
       case "projects":
-        this.createStudio();
+        this.createIndieStudio();
         break;
-
+      case "education":
+        this.createConservatory();
+        break;
       case "contact":
-        this.createCafe();
+        this.createDuskCafe();
         break;
     }
 
     this.createSign();
   }
 
-  // ---------- color helpers ----------
+  createGroundGlow() {
+    const accent = this.data.color ?? 0xf5a962;
 
-  shade(hex, amt) {
-    // amt in [-1,1]. negative darkens, positive lightens.
-    const r = (hex >> 16) & 0xff;
-    const g = (hex >> 8) & 0xff;
-    const b = hex & 0xff;
+    // Soft ambient contact shadow
+    const shadow = new Graphics();
+    shadow.ellipse(0, 6, 118, 16).fill({ color: 0x060812, alpha: 0.56 });
+    this.addChild(shadow);
 
-    const mix = (c) => {
-      const target = amt < 0 ? 0 : 255;
-      const t = Math.abs(amt);
-      return Math.round(c + (target - c) * t);
-    };
-
-    return (mix(r) << 16) | (mix(g) << 8) | mix(b);
+    // Warm entrance spill light on promenade
+    this.hoverGlow = new Graphics();
+    this.hoverGlow.ellipse(0, 4, 138, 26).fill({ color: accent, alpha: 1 });
+    this.hoverGlow.alpha = 0.1;
+    this.addChild(this.hoverGlow);
   }
 
-  createShadow() {
-    const g = new Graphics();
-
-    g.ellipse(0, 6, 95, 18).fill({ color: 0x000000, alpha: 0.35 });
-
-    this.addChild(g);
-  }
-
-  // ---------- buildings ----------
-
-  createHouse() {
-    const g = new Graphics();
-
-    const roof = this.data.color;
-    const wall = 0xc9b2ff;
-    const darkWall = this.shade(wall, -0.35);
-    const roofDark = this.shade(roof, -0.35);
-
-    //==============================
-    // WALL
-    //==============================
-
-    g.roundRect(-72, -120, 140, 120, 10).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
-      join: "round",
+  drawLitWindow(g, x, y, w, h, warmTint = 0xf5a962, alpha = 0.85, r = 3) {
+    const grad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
     });
+    const topCol = this.shade(warmTint, 0.35);
+    const botCol = this.shade(warmTint, -0.18);
+    grad.addColorStop(0, `#${topCol.toString(16).padStart(6, "0")}`);
+    grad.addColorStop(1, `#${botCol.toString(16).padStart(6, "0")}`);
 
-    // right comic shadow
+    // Subtle recessed frame
+    g.roundRect(x - 1.5, y - 1.5, w + 3, h + 3, r + 1).fill({
+      color: 0x0c0f1d,
+      alpha: 0.85,
+    });
+    g.roundRect(x, y, w, h, r).fill(grad);
+    if (alpha < 1) {
+      g.roundRect(x, y, w, h, r).fill({
+        color: 0x101526,
+        alpha: 1 - alpha,
+      });
+    }
 
-    g.moveTo(20, -120)
-      .lineTo(68, -120)
-      .lineTo(68, 0)
-      .lineTo(42, 0)
+    // Soft diagonal glass sheen
+    g.moveTo(x + 2, y + h * 0.45)
+      .lineTo(x + w * 0.55, y + 2)
+      .lineTo(x + w * 0.78, y + 2)
+      .lineTo(x + 2, y + h * 0.72)
       .closePath()
-      .fill(darkWall);
+      .fill({ color: 0xffffff, alpha: 0.16 });
+  }
 
-    // top highlight
+  // 1. ABOUT — Cozy Terracotta & Slate Loft Townhouse
+  createLoftHouse() {
+    const g = new Graphics();
 
-    g.rect(-68, -116, 130, 8).fill(0xffffff, 0.35);
+    // Main masonry facade
+    const wallGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    wallGrad.addColorStop(0, "#3a314e");
+    wallGrad.addColorStop(1, "#242038");
 
-    //==============================
-    // BRICKS
-    //==============================
+    g.roundRect(-84, -148, 168, 148, 6).fill(wallGrad);
+    // Warm right-side shadow plane
+    g.rect(26, -148, 58, 148).fill({ color: 0x151326, alpha: 0.42 });
+    // Subtle left sunset rim light
+    g.rect(-84, -146, 3, 144).fill({ color: 0xf5a962, alpha: 0.25 });
 
-    for (let y = -105; y < -8; y += 18) {
-      for (let x = -65; x < 60; x += 28) {
-        g.moveTo(x, y)
-          .lineTo(x + 20, y)
-          .stroke({
-            width: 1,
-            color: 0x7e6fa5,
-            alpha: 0.45,
-          });
+    // Horizontal stone cornice band
+    g.rect(-88, -152, 176, 8).fill(0x4f4566);
+    g.rect(-86, -80, 172, 4).fill({ color: 0x4f4566, alpha: 0.6 });
+
+    // Subtle brickwork accent lines
+    for (let y = -132; y < -14; y += 16) {
+      for (let x = -72; x < 64; x += 34) {
+        g.rect(x + ((y / 16) % 2) * 14, y, 16, 1.5).fill({
+          color: 0xf5a962,
+          alpha: 0.055,
+        });
       }
     }
 
-    //==============================
-    // ROOF
-    //==============================
+    // Pitched slate roof with overhang
+    const roofGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    roofGrad.addColorStop(0, "#4e446b");
+    roofGrad.addColorStop(1, "#221e33");
 
-    g.moveTo(-92, -118)
-      .lineTo(0, -192)
-      .lineTo(92, -118)
+    g.moveTo(-104, -148)
+      .lineTo(0, -218)
+      .lineTo(104, -148)
       .closePath()
-      .fill(roof)
-      .stroke({
-        width: 5,
-        color: 0x111111,
-      });
+      .fill(roofGrad);
+    // Sunset rim edge along left roof slope
+    g.moveTo(-104, -148)
+      .lineTo(0, -218)
+      .stroke({ width: 2.5, color: 0xf5a962, alpha: 0.42 });
 
-    // shadow
+    // Roof dormer window
+    g.roundRect(-20, -184, 40, 26, 4).fill(0x28233d);
+    this.drawLitWindow(g, -13, -177, 26, 16, 0xfbe3b5, 0.9, 2);
 
-    g.moveTo(0, -192)
-      .lineTo(92, -118)
-      .lineTo(65, -118)
-      .closePath()
-      .fill(roofDark);
+    // Chimney
+    g.roundRect(44, -212, 20, 48, 3).fill(0x3a324d);
+    g.roundRect(40, -216, 28, 7, 2).fill(0x564c6e);
 
-    // highlight
-
-    g.moveTo(0, -192)
-      .lineTo(-92, -118)
-      .lineTo(-60, -118)
-      .closePath()
-      .fill(0xffffff, 0.25);
-
-    //==============================
-    // ROOF TILES
-    //==============================
-
-    for (let y = -178; y < -125; y += 12) {
-      for (let x = -60; x < 60; x += 18) {
-        g.moveTo(x, y)
-          .lineTo(x + 10, y + 4)
-          .stroke({
-            width: 2,
-            color: roofDark,
-          });
-      }
-    }
-
-    //==============================
-    // CHIMNEY
-    //==============================
-
-    g.roundRect(38, -185, 18, 42, 4).fill(0x9f8d8d).stroke({
-      width: 5,
-      color: 0x111111,
+    // Upper floor tall studio windows
+    [-58, 22].forEach((wx) => {
+      this.drawLitWindow(g, wx, -130, 36, 40, 0xfbe3b5, 0.92, 4);
+      g.rect(wx + 17, -130, 2, 40).fill(0x1f1c33);
+      g.rect(wx, -112, 36, 2).fill(0x1f1c33);
+      // Window box planters
+      g.roundRect(wx - 3, -90, 42, 7, 2).fill(0x2e4a47);
     });
 
-    //==============================
-    // WINDOWS
-    //==============================
+    // Ground floor cozy wooden porch & arched door
+    g.roundRect(-24, -66, 48, 66, 20).fill(0x181326);
+    g.roundRect(-19, -61, 38, 61, 16).fill(0x5a3c35);
+    g.roundRect(-10, -48, 20, 24, 4).fill({ color: 0xffe4b3, alpha: 0.85 });
+    g.circle(11, -28, 2.5).fill(0xf5a962);
 
-    [-48, 22].forEach((x) => {
-      g.roundRect(x, -94, 30, 30, 6).fill(0xffefa8).stroke({
-        width: 4,
-        color: 0x111111,
-      });
+    // Warm porch lantern
+    const lantern = new Graphics();
+    lantern.circle(-34, -54, 18).fill({ color: 0xf5a962, alpha: 0.16 });
+    lantern.circle(-34, -54, 4).fill(0xfff1d6);
+    this.ambientGlows.push({ g: lantern, base: 0.95, phase: 0.4 });
 
-      g.rect(x + 14, -94, 2, 30).fill(0x111111);
+    // Low planter hedges beside porch
+    g.roundRect(-78, -16, 42, 16, 6).fill(0x264446);
+    g.roundRect(36, -16, 42, 16, 6).fill(0x264446);
 
-      g.rect(x, -80, 30, 2).fill(0x111111);
+    // Stone entrance step
+    g.roundRect(-34, -4, 68, 8, 2).fill(0x3a3752);
 
-      // shine
+    this.addChild(g, lantern);
 
-      g.moveTo(x + 5, -90)
-        .lineTo(x + 14, -84)
-        .stroke({
-          width: 2,
-          color: 0xffffff,
-          alpha: 0.7,
-        });
-    });
-
-    //==============================
-    // DOOR
-    //==============================
-
-    g.roundRect(-18, -60, 36, 60, 6).fill(0x593c28).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.rect(-16, -58, 6, 56).fill(0xffffff, 0.15);
-
-    g.circle(8, -28, 3).fill(0xffd05e);
-
-    //==============================
-    // GRASS
-    //==============================
-
-    for (let x = -80; x < 80; x += 10) {
-      g.moveTo(x, 0)
-        .lineTo(x + 3, -7)
-        .lineTo(x + 6, 0)
-        .stroke({
-          width: 2,
-          color: 0x2d8734,
-        });
-    }
-
+    // Soft warm chimney smoke
     this.smokeContainer = new Container();
     this.addChild(this.smokeContainer);
-
-    this.smokePuffs = [];
-
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 7; i++) {
       const puff = new Graphics();
-
-      puff.circle(0, 0, 8 + Math.random() * 6).fill({
-        color: 0xffffff,
-        alpha: 0.25,
-      });
-
-      puff.x = 47 + (Math.random() - 0.5) * 4; // Chimney X
-      puff.y = -185 - i * 18; // Chimney Y
-
-      puff.speed = 0.3 + Math.random() * 0.25;
-      puff.drift = (Math.random() - 0.5) * 0.4;
-      puff.scaleValue = 0.7 + Math.random() * 0.4;
-
-      puff.scale.set(puff.scaleValue);
-
+      puff
+        .circle(0, 0, 7 + Math.random() * 5)
+        .fill({ color: 0xf4ede4, alpha: 0.14 });
+      puff.x = 54 + (Math.random() - 0.5) * 4;
+      puff.y = -220 - i * 20;
+      puff.speed = 0.25 + Math.random() * 0.2;
+      puff.drift = (Math.random() - 0.5) * 0.25;
+      puff.scale.set(0.65 + Math.random() * 0.4);
       this.smokeContainer.addChild(puff);
       this.smokePuffs.push(puff);
     }
-
-    this.addChild(g);
   }
 
-  createOffice() {
+  // 2. SKILLS — Stepped Glass Tech Hub
+  createTechHub() {
     const g = new Graphics();
+    const accent = this.data.color ?? 0xfacc15;
 
-    const wall = 0x45536e;
-    const dark = this.shade(wall, -0.35);
+    // Main brushed slate-indigo tower
+    const grad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    grad.addColorStop(0, "#293354");
+    grad.addColorStop(1, "#181d33");
 
-    //==============================
-    // BUILDING
-    //==============================
+    g.roundRect(-92, -236, 184, 236, 8).fill(grad);
+    g.rect(34, -236, 58, 236).fill({ color: 0x101424, alpha: 0.45 });
+    // Left warm sunset rim
+    g.rect(-92, -234, 2.5, 232).fill({ color: 0xf5a962, alpha: 0.24 });
 
-    g.roundRect(-80, -220, 150, 220, 10).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
+    // Stepped upper penthouse & rooftop rail
+    g.roundRect(-64, -264, 128, 30, 5).fill(0x212945);
+    g.rect(-96, -240, 192, 6).fill(0x3a466e);
+    g.rect(-68, -266, 136, 4).fill(accent);
+
+    // Subtle vertical architectural fins
+    [-86, -42, 42, 84].forEach((fx) => {
+      g.rect(fx, -232, 3, 230).fill({ color: 0x4b5882, alpha: 0.35 });
     });
 
-    // shadow
-
-    g.rect(20, -220, 50, 220).fill(dark);
-
-    // highlight
-
-    g.rect(-75, -216, 140, 8).fill(0xffffff, 0.25);
-
-    //==============================
-    // WINDOWS
-    //==============================
-
-    for (let y = -195; y < -25; y += 32) {
-      for (let x = -55; x < 40; x += 34) {
-        const lit = Math.random() > 0.25;
-
-        g.roundRect(x, y, 22, 20, 4)
-          .fill(lit ? 0xffe17a : 0x2b3444)
-          .stroke({
-            width: 3,
-            color: 0x111111,
-          });
-
+    // Illuminated window curtain grid
+    for (let row = 0; row < 5; row++) {
+      const wy = -216 + row * 34;
+      for (let col = 0; col < 4; col++) {
+        const wx = -74 + col * 39;
+        const lit = (row + col) % 3 !== 0;
         if (lit) {
-          g.moveTo(x + 4, y + 4)
-            .lineTo(x + 14, y + 8)
-            .stroke({
-              width: 2,
-              color: 0xffffff,
-              alpha: 0.7,
-            });
+          const tint = (row + col) % 2 === 0 ? 0xfbe3b5 : accent;
+          this.drawLitWindow(g, wx, wy, 28, 20, tint, 0.72, 3);
+        } else {
+          g.roundRect(wx, wy, 28, 20, 3).fill({ color: 0x13192b, alpha: 0.85 });
         }
       }
     }
 
-    //==============================
-    // ROOF
-    //==============================
-
-    g.roundRect(-88, -232, 166, 14, 6).fill(0x262b36).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // AC
-
-    g.roundRect(-25, -248, 50, 14, 4).fill(0xb0b7c4).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    //==============================
-    // SIGN
-    //==============================
-
-    g.roundRect(-42, -212, 84, 18, 6).fill(this.data.color).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    //==============================
-    // ENTRANCE
-    //==============================
-
-    g.roundRect(-28, -56, 56, 56, 6).fill(0x1b202b).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.rect(-2, -56, 4, 56).fill(0x111111);
-
-    g.rect(-24, -52, 48, 10).fill(0xffffff, 0.12);
-
-    //==============================
-    // STEPS
-    //==============================
-
-    g.roundRect(-36, 0, 72, 10, 4).fill(0x6b7488).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    g.roundRect(-42, 10, 84, 10, 4).fill(0x565e70).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    //==============================
-    // SIDE BANNERS
-    //==============================
-
-    [-92, 72].forEach((x) => {
-      g.roundRect(x, -170, 16, 70, 4).fill(this.data.color).stroke({
-        width: 4,
-        color: 0x111111,
-      });
-    });
+    // Illuminated glass lobby entrance
+    g.roundRect(-42, -52, 84, 52, 4).fill({ color: 0x101424, alpha: 0.95 });
+    this.drawLitWindow(g, -36, -44, 72, 44, 0xf5a962, 0.52, 2);
+    g.rect(-1, -44, 2, 44).fill(0x101424);
+    // Cantilevered canopy awning
+    g.roundRect(-54, -58, 108, 7, 3).fill(0x3a466e);
+    g.rect(-54, -52, 108, 2).fill(accent);
 
     this.addChild(g);
   }
 
-  createTower() {
+  // 3. EXPERIENCE — Sleek Skyscraper HQ
+  createTowerHQ() {
     const g = new Graphics();
+    const accent = this.data.color ?? 0xff6b6b;
 
-    const wall = 0x5867a8;
-    const shadow = this.shade(wall, -0.35);
-
-    //==========================
-    // MAIN BODY
-    //==========================
-
-    g.roundRect(-60, -305, 120, 305, 12).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
+    // Lower podium
+    g.roundRect(-78, -96, 156, 96, 6).fill(0x1d233d);
+    // Main skyscraper shaft
+    const towerGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
     });
+    towerGrad.addColorStop(0, "#2f3861");
+    towerGrad.addColorStop(1, "#181d33");
+    g.roundRect(-64, -310, 128, 310, 8).fill(towerGrad);
+    g.rect(18, -310, 46, 310).fill({ color: 0x0e1120, alpha: 0.45 });
 
-    // comic shadow
+    // Tapered architectural crown
+    g.roundRect(-48, -342, 96, 34, 6).fill(0x252c4d);
+    g.roundRect(-48, -344, 96, 4, 2).fill(accent);
+    // Twin spire antennas
+    g.rect(-18, -386, 3, 44).fill(0x525d8a);
+    g.rect(14, -374, 2.5, 32).fill(0x525d8a);
 
-    g.roundRect(18, -305, 42, 305, 0).fill(shadow);
+    const beacon = new Graphics();
+    beacon.circle(-16.5, -388, 14).fill({ color: accent, alpha: 0.22 });
+    beacon.circle(-16.5, -388, 3.5).fill(0xffe8c2);
+    this.beacon = beacon;
 
-    // highlight
-
-    g.rect(-56, -301, 108, 8).fill(0xffffff, 0.25);
-
-    //==========================
-    // TOP FLOOR
-    //==========================
-
-    g.roundRect(-40, -350, 80, 45, 10).fill(this.data.color).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    //==========================
-    // ANTENNA
-    //==========================
-
-    g.rect(-2, -385, 4, 35).fill(0x333333);
-
-    g.circle(0, -390, 7).fill(0xff5959).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    //==========================
-    // WINDOW STRIPS
-    //==========================
-
-    for (let y = -320; y < -15; y += 26) {
-      g.roundRect(-32, y, 64, 12, 5).fill(0x7ee9ff).stroke({
-        width: 3,
-        color: 0x111111,
-      });
-
-      g.rect(-28, y + 2, 56, 4).fill(0xffffff, 0.25);
+    // Sleek glowing horizontal office bands
+    for (let y = -292; y < -66; y += 22) {
+      const lit = Math.abs(y) % 44 !== 0;
+      if (lit) {
+        this.drawLitWindow(g, -50, y, 100, 10, 0x99d6f2, 0.48, 2);
+      } else {
+        g.roundRect(-50, y, 100, 10, 2).fill({ color: 0x111526, alpha: 0.78 });
+      }
     }
 
-    //==========================
-    // VERTICAL LINES
-    //==========================
+    // Subtle vertical accent light strips
+    g.rect(-62, -306, 2.5, 290).fill({ color: accent, alpha: 0.65 });
+    g.rect(59.5, -306, 2.5, 290).fill({ color: 0xf5a962, alpha: 0.28 });
 
-    [-20, 0, 20].forEach((x) => {
-      g.moveTo(x, -300).lineTo(x, -5).stroke({
-        width: 2,
-        color: 0x2f3962,
-        alpha: 0.7,
-      });
+    // Grand lit glass atrium lobby
+    g.roundRect(-34, -56, 68, 56, 4).fill(0x101424);
+    this.drawLitWindow(g, -28, -48, 56, 48, 0xfbe3b5, 0.58, 2);
+    g.rect(-1, -48, 2, 48).fill(0x101424);
+
+    // Wide steps
+    g.roundRect(-48, -4, 96, 8, 2).fill(0x313859);
+
+    this.addChild(g, beacon);
+  }
+
+  // 4. PROJECTS — Cantilevered Indie Game Studio
+  createIndieStudio() {
+    const g = new Graphics();
+    const accent = this.data.color ?? 0x38bdf8;
+
+    // Base studio structure
+    g.roundRect(-102, -162, 204, 162, 8).fill(0x21243d);
+    g.rect(36, -162, 66, 162).fill({ color: 0x121526, alpha: 0.45 });
+
+    // Cantilevered upper loft box
+    const loftGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    loftGrad.addColorStop(0, "#333159");
+    loftGrad.addColorStop(1, "#21213b");
+    g.roundRect(-118, -216, 236, 68, 8).fill(loftGrad);
+    // Warm marquee accent bar under cantilever
+    g.rect(-118, -150, 236, 4).fill(accent);
+    // Angled skylight roof
+    g.moveTo(-112, -216)
+      .lineTo(-82, -242)
+      .lineTo(82, -242)
+      .lineTo(112, -216)
+      .closePath()
+      .fill(0x2b294a);
+    this.drawLitWindow(g, -64, -234, 128, 12, accent, 0.42, 2);
+
+    // Massive glowing showcase window displaying twilight game scene
+    g.roundRect(-84, -128, 168, 68, 6).fill(0x101526);
+    this.drawLitWindow(g, -78, -122, 156, 56, accent, 0.34, 4);
+
+    // Minimal stylized mountain/horizon art inside display window
+    g.moveTo(-78, -66)
+      .lineTo(-34, -104)
+      .lineTo(-4, -84)
+      .lineTo(36, -110)
+      .lineTo(78, -66)
+      .closePath()
+      .fill({ color: 0x161c33, alpha: 0.78 });
+    g.circle(44, -104, 8).fill({ color: 0xffe4b3, alpha: 0.9 });
+
+    // Upper loft clerestory windows
+    [-92, -32, 28].forEach((wx) => {
+      this.drawLitWindow(g, wx, -200, 46, 30, 0xfbe3b5, 0.75, 3);
     });
 
-    //==========================
-    // ENTRANCE
-    //==========================
+    // Sleek studio glass door
+    g.roundRect(-24, -48, 48, 48, 4).fill(0x101424);
+    this.drawLitWindow(g, -18, -42, 36, 42, 0xf5a962, 0.52, 2);
 
-    g.roundRect(-22, -45, 44, 45, 6).fill(0x232323).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.rect(-18, -42, 36, 8).fill(0xffffff, 0.12);
-
-    //==========================
-    // STAIRS
-    //==========================
-
-    g.roundRect(-30, 0, 60, 10, 4).fill(0x6a7590).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    g.roundRect(-36, 10, 72, 10, 4).fill(0x596378).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    //==========================
-    // SIDE LIGHTS
-    //==========================
-
-    [-72, 62].forEach((x) => {
-      g.circle(x, -250, 8).fill(0xffd44d).stroke({
-        width: 3,
-        color: 0x111111,
-      });
+    // Potted studio trees flanking entrance
+    [-92, 92].forEach((px) => {
+      g.roundRect(px - 8, -16, 16, 16, 3).fill(0x3a324d);
+      g.circle(px, -26, 12).fill(0x284d4b);
+      g.circle(px - 3, -29, 5).fill({ color: 0xf5a962, alpha: 0.14 });
     });
 
     this.addChild(g);
   }
 
-  createSchool() {
+  // 5. EDUCATION — Modern Dusk Conservatory / Library
+  createConservatory() {
     const g = new Graphics();
+    const accent = this.data.color ?? 0xc084fc;
 
-    const wall = 0xf4d89a;
-    const roof = this.data.color;
+    // Warm sandstone-slate hall body
+    const wallGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    wallGrad.addColorStop(0, "#3b3554");
+    wallGrad.addColorStop(1, "#25223b");
+    g.roundRect(-98, -164, 196, 164, 6).fill(wallGrad);
+    g.rect(38, -164, 60, 164).fill({ color: 0x151326, alpha: 0.36 });
 
-    //==========================
-    // MAIN BUILDING
-    //==========================
+    // Classical stepped pediment roof
+    g.rect(-108, -172, 216, 10).fill(0x524a6e);
+    g.moveTo(-114, -172)
+      .lineTo(0, -230)
+      .lineTo(114, -172)
+      .closePath()
+      .fill(0x2d2745);
+    g.moveTo(-114, -172)
+      .lineTo(0, -230)
+      .stroke({ width: 2, color: 0xf5a962, alpha: 0.35 });
 
-    g.roundRect(-90, -165, 180, 165, 10).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
+    // Illuminated minimalist clock medallion
+    g.circle(0, -196, 16).fill(0x101526);
+    g.circle(0, -196, 14).stroke({ width: 2, color: accent });
+    g.moveTo(0, -196).lineTo(0, -205).stroke({ width: 2, color: 0xf4ede4 });
+    g.moveTo(0, -196).lineTo(7, -192).stroke({ width: 2, color: accent });
+
+    // Tall glowing arched library windows
+    [-74, 46].forEach((wx) => {
+      this.drawLitWindow(g, wx, -138, 28, 86, 0xfbe3b5, 0.78, 12);
+      g.rect(wx + 13, -138, 2, 86).fill(0x25223b);
+      g.rect(wx, -100, 28, 2).fill(0x25223b);
     });
 
-    // comic shadow
+    // Fluted colonnade columns
+    [-34, 24].forEach((cx) => {
+      g.roundRect(cx, -142, 10, 142, 2).fill(0x564e73);
+      g.rect(cx + 2, -140, 2, 138).fill({ color: 0xf5a962, alpha: 0.14 });
+    });
 
-    g.rect(40, -165, 50, 165).fill(this.shade(wall, -0.28));
+    // Grand recessed doorway
+    g.roundRect(-20, -68, 40, 68, 16).fill(0x121526);
+    g.roundRect(-14, -60, 28, 60, 12).fill(0x4a3952);
+    g.circle(8, -28, 2.5).fill(0xf5a962);
 
-    // highlight
+    // Wide tiered steps
+    g.roundRect(-52, -10, 104, 6, 2).fill(0x443d5e);
+    g.roundRect(-62, -4, 124, 8, 2).fill(0x36304d);
 
-    g.rect(-86, -161, 170, 8).fill(0xffffff, 0.25);
+    this.addChild(g);
+  }
 
-    //==========================
-    // ROOF
-    //==========================
+  // 6. CONTACT — Cozy Corner Dusk Café
+  createDuskCafe() {
+    const g = new Graphics();
+    const accent = this.data.color ?? 0xff8fab;
 
-    g.moveTo(-105, -165)
-      .lineTo(0, -235)
-      .lineTo(105, -165)
-      .closePath()
-      .fill(roof)
-      .stroke({
-        width: 5,
-        color: 0x111111,
-      });
+    // Warm brick-plum café facade
+    const grad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    grad.addColorStop(0, "#473142");
+    grad.addColorStop(1, "#2a1f30");
+    g.roundRect(-88, -142, 176, 142, 8).fill(grad);
+    g.rect(34, -142, 54, 142).fill({ color: 0x161020, alpha: 0.42 });
 
-    // shadow
+    // Parapet roofline trim
+    g.roundRect(-94, -150, 188, 10, 3).fill(0x5a3e50);
+    g.rect(-94, -148, 188, 2).fill({ color: 0xf5a962, alpha: 0.35 });
 
-    g.moveTo(0, -235)
-      .lineTo(105, -165)
-      .lineTo(65, -165)
-      .closePath()
-      .fill(this.shade(roof, -0.35));
+    // Warm glowing bay windows with pendant lamps visible inside
+    [-70, 24].forEach((wx) => {
+      this.drawLitWindow(g, wx, -104, 46, 56, 0xfbe3b5, 0.88, 5);
+      // Interior pendant lamp silhouette
+      g.moveTo(wx + 23, -104)
+        .lineTo(wx + 23, -86)
+        .stroke({ width: 1.5, color: 0x3b2632 });
+      g.circle(wx + 23, -84, 5).fill(0xfff7e6);
+    });
 
-    //==========================
-    // ROOF LINES
-    //==========================
-
-    for (let y = -215; y < -175; y += 10) {
-      g.moveTo(-55, y)
-        .lineTo(55, y + 8)
-        .stroke({
-          width: 2,
-          color: this.shade(roof, -0.45),
-        });
+    // Striped dusk awning
+    g.roundRect(-98, -118, 196, 18, 6).fill(accent);
+    for (let sx = -86; sx < 90; sx += 24) {
+      g.rect(sx, -118, 12, 18).fill({ color: 0x2a1f30, alpha: 0.45 });
     }
+    // Scalloped lower trim
+    g.rect(-98, -101, 196, 2).fill({ color: 0xfbe3b5, alpha: 0.35 });
 
-    //==========================
-    // CLOCK
-    //==========================
+    // Wooden café door
+    g.roundRect(-18, -62, 36, 62, 6).fill(0x181120);
+    g.roundRect(-14, -58, 28, 58, 4).fill(0x5a3832);
+    g.roundRect(-8, -50, 16, 24, 3).fill({ color: 0xffe4b3, alpha: 0.85 });
+    g.circle(8, -28, 2.2).fill(0xf5a962);
 
-    g.circle(0, -192, 17).fill(0xffffff).stroke({
-      width: 4,
-      color: 0x111111,
-    });
+    // Outdoor bistro table & chairs
+    g.roundRect(-126, -24, 24, 3, 1.5).fill(0x56465e);
+    g.rect(-115, -22, 2.5, 22).fill(0x3a2f42);
+    g.roundRect(-132, -14, 10, 14, 2).fill(0x47364f);
+    g.roundRect(-106, -14, 10, 14, 2).fill(0x47364f);
 
-    g.circle(0, -192, 2).fill(0x111111);
-
-    g.moveTo(0, -192).lineTo(0, -202).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    g.moveTo(0, -192).lineTo(8, -188).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    //==========================
-    // WINDOWS
-    //==========================
-
-    [-66, -26, 14, 54].forEach((x) => {
-      g.roundRect(x, -132, 24, 32, 5).fill(0x87d7ff).stroke({
-        width: 4,
-        color: 0x111111,
-      });
-
-      g.rect(x + 11, -132, 2, 32).fill(0x111111);
-
-      g.rect(x, -117, 24, 2).fill(0x111111);
-
-      g.moveTo(x + 4, -128)
-        .lineTo(x + 12, -122)
-        .stroke({
-          width: 2,
-          color: 0xffffff,
-          alpha: 0.7,
-        });
-    });
-
-    //==========================
-    // COLUMNS
-    //==========================
-
-    [-34, 24].forEach((x) => {
-      g.roundRect(x, -100, 12, 100, 3).fill(0xfff9e9).stroke({
-        width: 4,
-        color: 0x111111,
-      });
-    });
-
-    //==========================
-    // DOOR
-    //==========================
-
-    g.roundRect(-20, -65, 40, 65, 6).fill(0x734d2d).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.circle(10, -30, 3).fill(0xffd75a);
-
-    //==========================
-    // SCHOOL FLAG
-    //==========================
-
-    g.rect(72, -235, 4, 60).fill(0x555555);
-
-    g.moveTo(76, -230)
-      .lineTo(105, -220)
-      .lineTo(76, -208)
-      .closePath()
-      .fill(this.data.color)
-      .stroke({
-        width: 3,
-        color: 0x111111,
-      });
-
-    //==========================
-    // STAIRS
-    //==========================
-
-    g.roundRect(-35, 0, 70, 10, 4).fill(0x8f8f8f).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    g.roundRect(-42, 10, 84, 10, 4).fill(0x777777).stroke({
-      width: 4,
-      color: 0x111111,
+    // Cozy warm patio string lights
+    g.moveTo(-124, -92)
+      .quadraticCurveTo(-104, -76, -86, -98)
+      .stroke({ width: 1.2, color: 0x3a2f42 });
+    [-116, -104, -94].forEach((lx, i) => {
+      g.circle(lx, -86 - (i === 1 ? -4 : 0), 2.5).fill(0xffe4b3);
     });
 
     this.addChild(g);
   }
 
-  createStudio() {
-    const g = new Graphics();
-
-    const wall = 0x6f63d8;
-    const shadow = this.shade(wall, -0.35);
-    const accent = this.data.color;
-
-    // ==========================
-    // MAIN BUILDING
-    // ==========================
-
-    g.roundRect(-100, -170, 200, 170, 14).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // Comic shadow
-    g.rect(40, -170, 60, 170).fill(shadow);
-
-    // Highlight
-    g.rect(-95, -165, 180, 8).fill(0xffffff, 0.25);
-
-    // ==========================
-    // BIG DISPLAY WINDOW
-    // ==========================
-
-    g.roundRect(-70, -125, 140, 72, 8).fill(0xa9f2ff).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // Reflection
-
-    g.moveTo(-58, -118).lineTo(-20, -90).stroke({
-      width: 4,
-      color: 0xffffff,
-      alpha: 0.55,
-    });
-
-    g.moveTo(-8, -118).lineTo(30, -90).stroke({
-      width: 4,
-      color: 0xffffff,
-      alpha: 0.35,
-    });
-
-    // ==========================
-    // PAINT PALETTE
-    // ==========================
-
-    g.circle(0, -88, 18).fill(accent).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    [
-      [-6, -5, 0xff595e],
-      [7, -8, 0xffca3a],
-      [8, 6, 0x8ac926],
-      [-8, 8, 0x1982c4],
-    ].forEach(([dx, dy, c]) => {
-      g.circle(dx, -88 + dy, 4).fill(c);
-    });
-
-    // ==========================
-    // PAINT BRUSH
-    // ==========================
-
-    g.moveTo(35, -145).lineTo(70, -105).stroke({
-      width: 7,
-      color: 0x8b5a2b,
-    });
-
-    g.circle(72, -103, 7).fill(accent).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    // ==========================
-    // DOOR
-    // ==========================
-
-    g.roundRect(-18, -46, 36, 46, 6).fill(0x2e2538).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.circle(8, -24, 3).fill(0xffd95b);
-
-    // ==========================
-    // COLOR SPLASHES
-    // ==========================
-
-    [
-      [-85, -150],
-      [82, -145],
-      [-60, -25],
-      [72, -38],
-    ].forEach(([x, y]) => {
-      g.circle(x, y, 6).fill(accent).stroke({
-        width: 2,
-        color: 0x111111,
-      });
-    });
-
-    // ==========================
-    // STEPS
-    // ==========================
-
-    g.roundRect(-34, 0, 68, 10, 4).fill(0x888888).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    g.roundRect(-40, 10, 80, 10, 4).fill(0x6d6d6d).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    this.addChild(g);
-  }
-
-  createCafe() {
-    const g = new Graphics();
-
-    const wall = 0xd68c74;
-    const shadow = this.shade(wall, -0.3);
-    const awning = this.data.color;
-
-    // ==========================
-    // BUILDING
-    // ==========================
-
-    g.roundRect(-80, -130, 160, 130, 12).fill(wall).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // Comic shadow
-
-    g.rect(35, -130, 45, 130).fill(shadow);
-
-    // Highlight
-
-    g.rect(-75, -126, 145, 8).fill(0xffffff, 0.25);
-
-    // ==========================
-    // AWNING
-    // ==========================
-
-    g.roundRect(-95, -150, 190, 22, 8).fill(awning).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    for (let x = -90; x < 90; x += 20) {
-      g.circle(x + 10, -128, 10)
-        .fill(awning)
-        .stroke({
-          width: 3,
-          color: 0x111111,
-        });
-    }
-
-    // ==========================
-    // COFFEE SIGN
-    // ==========================
-
-    g.circle(0, -172, 20).fill(0xffffff).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    // Cup
-
-    g.roundRect(-8, -168, 16, 12, 3).fill(0x8b5a2b);
-
-    g.moveTo(-4, -174).lineTo(-4, -182).stroke({
-      width: 2,
-      color: 0xffffff,
-    });
-
-    g.moveTo(4, -174).lineTo(4, -182).stroke({
-      width: 2,
-      color: 0xffffff,
-    });
-
-    // ==========================
-    // WINDOWS
-    // ==========================
-
-    [-58, 28].forEach((x) => {
-      g.roundRect(x, -104, 30, 36, 6).fill(0xfff1a8).stroke({
-        width: 4,
-        color: 0x111111,
-      });
-
-      g.rect(x + 14, -104, 2, 36).fill(0x111111);
-
-      g.rect(x, -87, 30, 2).fill(0x111111);
-
-      g.moveTo(x + 5, -98)
-        .lineTo(x + 14, -90)
-        .stroke({
-          width: 2,
-          color: 0xffffff,
-          alpha: 0.7,
-        });
-    });
-
-    // ==========================
-    // DOOR
-    // ==========================
-
-    g.roundRect(-18, -58, 36, 58, 6).fill(0x5a3726).stroke({
-      width: 5,
-      color: 0x111111,
-    });
-
-    g.circle(8, -30, 3).fill(0xffd65c);
-
-    // ==========================
-    // SMALL TABLE
-    // ==========================
-
-    g.circle(-110, -20, 10).fill(0xc8c8c8).stroke({
-      width: 3,
-      color: 0x111111,
-    });
-
-    g.rect(-111, -20, 2, 18).fill(0x555555);
-
-    // Chair
-
-    g.roundRect(-126, -6, 10, 10, 2).fill(0x7c4b33).stroke({
-      width: 2,
-      color: 0x111111,
-    });
-
-    g.roundRect(-100, -6, 10, 10, 2).fill(0x7c4b33).stroke({
-      width: 2,
-      color: 0x111111,
-    });
-
-    // ==========================
-    // FLOWER POT
-    // ==========================
-
-    g.rect(92, -16, 12, 12).fill(0x7b4d25).stroke({
-      width: 2,
-      color: 0x111111,
-    });
-
-    g.circle(98, -24, 8).fill(0x5fcb55).stroke({
-      width: 2,
-      color: 0x111111,
-    });
-
-    // ==========================
-    // STEPS
-    // ==========================
-
-    g.roundRect(-30, 0, 60, 10, 4).fill(0x909090).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    g.roundRect(-38, 10, 76, 10, 4).fill(0x727272).stroke({
-      width: 4,
-      color: 0x111111,
-    });
-
-    this.addChild(g);
-  }
-
-  // ---------- sign ----------
-
+  // Sleek Dusk Floating Sign Plaque
   createSign() {
-    const plate = new Graphics();
-
     const label = this.data.label ?? "";
-    const plateWidth = Math.max(200, label.length * 9 + 24);
-
-    plate
-      .roundRect(-plateWidth / 2, -this.data.h - 25, plateWidth, 50, 6)
-      .fill({ color: 0x0d0d14, alpha: 0.75 });
-
-    plate
-      .roundRect(-plateWidth / 2, -this.data.h - 25, plateWidth, 50, 6)
-      .stroke({ width: 5, color: this.data.color, alpha: 0.8 });
-
-    // small pole connecting sign to roofline
-    plate.rect(-1, -350, 2, 25).fill({ color: 0x0d0d14, alpha: 0.6 });
-
-    this.addChild(plate);
+    const accent = this.data.color ?? 0xf5a962;
+    const plateY = -this.data.h - 26;
 
     const sign = new Text({
       text: label,
       style: {
-        fontFamily: "Sans Serif",
-        fontSize: 30,
-        fontWeight: "bold",
-        fill: 0xffffff,
+        fontFamily: "JetBrains Mono, Outfit, sans-serif",
+        fontSize: 14,
+        fontWeight: "700",
+        fill: 0xf4ede4,
+        letterSpacing: 2.2,
         align: "center",
       },
     });
 
-    sign.anchor.set(0.5);
-    sign.y = -this.data.h;
+    const plateWidth = Math.max(150, sign.width + 50);
+    const plateHeight = 36;
 
-    this.addChild(sign);
+    const plate = new Graphics();
+    plate
+      .roundRect(
+        -plateWidth / 2 - 4,
+        plateY - plateHeight / 2 - 4,
+        plateWidth + 8,
+        plateHeight + 8,
+        22,
+      )
+      .fill({ color: accent, alpha: 0.08 });
+
+    plate
+      .roundRect(
+        -plateWidth / 2,
+        plateY - plateHeight / 2,
+        plateWidth,
+        plateHeight,
+        18,
+      )
+      .fill({ color: 0x101526, alpha: 0.92 })
+      .stroke({ width: 1.6, color: accent, alpha: 0.78 });
+
+    plate.circle(-plateWidth / 2 + 16, plateY, 3.8).fill(accent);
+
+    sign.anchor.set(0.5);
+    sign.position.set(8, plateY);
+
+    this.addChild(plate, sign);
   }
 
   update(delta) {
-    if (!this.smokePuffs) return;
+    const dt = delta || 1;
+    const t = performance.now() * 0.001;
 
-    for (const puff of this.smokePuffs) {
-      puff.y -= puff.speed * delta;
-      puff.x += Math.sin(performance.now() * 0.001 + puff.y) * puff.drift;
+    // Smooth spring-like hover scale
+    const s = this.scale.x + (this.targetScale - this.scale.x) * 0.14 * dt;
+    this.scale.set(s);
 
-      puff.scale.x += 0.0025 * delta;
-      puff.scale.y += 0.0025 * delta;
+    // Subtle beacon pulse on Tower HQ
+    if (this.beacon) {
+      this.beacon.alpha = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.3));
+    }
 
-      puff.alpha -= 0.0018 * delta;
+    // Gentle porch lantern breathing
+    for (let i = 0; i < this.ambientGlows.length; i++) {
+      const item = this.ambientGlows[i];
+      item.g.alpha = item.base * (0.85 + 0.15 * Math.sin(t * 2.0 + item.phase));
+    }
 
-      if (puff.alpha <= 0) {
-        puff.x = 47 + (Math.random() - 0.5) * 4;
-        puff.y = -185;
+    // Soft rising chimney smoke
+    for (let i = 0; i < this.smokePuffs.length; i++) {
+      const puff = this.smokePuffs[i];
+      puff.y -= puff.speed * dt;
+      puff.x += Math.sin(t * 1.4 + puff.y * 0.04) * 0.18;
+      puff.scale.x += 0.0022 * dt;
+      puff.scale.y += 0.0022 * dt;
+      puff.alpha -= 0.0009 * dt;
 
-        puff.alpha = 0.25;
-
-        puff.scale.set(0.7 + Math.random() * 0.4);
+      if (puff.alpha <= 0.01) {
+        puff.x = 54 + (Math.random() - 0.5) * 4;
+        puff.y = -218;
+        puff.alpha = 0.15;
+        puff.scale.set(0.65 + Math.random() * 0.35);
       }
     }
   }

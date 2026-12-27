@@ -1,14 +1,20 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { Room } from "./Room";
+import { Room, ROOM_COLORS, ROOM_FONTS } from "./Room";
 import { Spring } from "../utils/Juice";
 import { PORTFOLIO } from "../data/portfolio";
 import { createContactShader } from "../utils/RoomShaders";
 
+/**
+ * ContactRoom — Cozy Twilight Rooftop Café
+ * Warm dusk skyline with glowing windows, timber pergola with breathing
+ * festoon string lights, espresso counter with rising steam, bistro candle
+ * lantern, and three clean, interactive Atmospheric Dusk contact cards.
+ */
 export class ContactRoom extends Room {
   constructor(app) {
     super(app, {
-      accentColor: PORTFOLIO.contact.accentColor ?? 0xff8fab,
-      title: "Rooftop Coffee Lounge · Contact & Collaboration",
+      accentColor: ROOM_COLORS.coral,
+      title: "Contact · Rooftop Café",
       type: "Cafe",
       icon: "",
     });
@@ -17,1051 +23,838 @@ export class ContactRoom extends Room {
   buildRoom() {
     const rw = this.roomWidth;
     const rh = this.roomHeight;
-    const floorY = rh * 0.72;
+    const floorY = rh * 0.81;
 
+    this.contact = PORTFOLIO.contact || {};
+    this.socials = this.contact.socials || [];
     this.steamPuffs = [];
+    this.fairyGlows = [];
+    this.stars = [];
     this.contactCards = [];
 
-    // Attach Sunset Vaporwave Twilight Mirage Shader
+    // Subtle twilight mirage shader
     this.shaderFilter = createContactShader();
     if (this.shaderFilter) {
       this.backgroundLayer.filters = [this.shaderFilter];
     }
 
-    // ============================================
-    // 1. BACKGROUND: ROOFTOP SKYLINE & LIGHTS
-    // ============================================
-    const wall = new Graphics();
+    // 1. Rooftop Sky, Skyline, Pergola & Fairy Lights
+    this.buildSkyAndCity(rw, rh, floorY);
 
-    // Sunset / Twilight city gradient
-    wall.rect(0, 0, rw, floorY).fill(0x1a1224);
+    // 2. Walnut Terrace Deck, Smoked-Glass Railing & Plants
+    this.buildTerrace(rw, rh, floorY);
 
-    // City Skyline Silhouette
-    for (let bx = 0; bx < rw; bx += 42) {
-      const bh = 60 + (bx % 9) * 16;
-      wall.rect(bx, floorY - bh, 36, bh).fill(0x0c0914);
+    // 3. Three Balanced Dusk Contact Showcase Cards
+    const cardGap = 32;
+    const totalW = Math.min(rw - 120, 1580);
+    const sideW = Math.min(450, (totalW - cardGap * 2) * 0.31);
+    const centerW = Math.min(540, totalW - sideW * 2 - cardGap * 2);
+    const sideH = 368;
+    const centerH = 398;
+    const centerY = 396;
+    const sideY = centerY + 12;
 
-      // Lit windows
-      for (let wy = floorY - bh + 10; wy < floorY - 10; wy += 14) {
-        if ((bx + wy) % 4 === 0) {
-          wall.rect(bx + 6, wy, 4, 6).fill(0xffd166, 0.5);
+    const leftX = rw * 0.5 - centerW / 2 - cardGap - sideW / 2;
+    const rightX = rw * 0.5 + centerW / 2 + cardGap + sideW / 2;
+
+    const directObj = this.buildDirectCard(leftX, sideY, sideW, sideH);
+    const collabObj = this.buildCollabCard(rw * 0.5, centerY, centerW, centerH);
+    const socialObj = this.buildSocialsCard(rightX, sideY, sideW, sideH);
+
+    this.contactCards.push(directObj, collabObj, socialObj);
+    this.furnitureLayer.addChild(
+      directObj.container,
+      collabObj.container,
+      socialObj.container,
+    );
+
+    // 4. Foreground Café Props (below cards, grounded on the deck)
+    this.buildCafeProps(rw, floorY);
+
+    // 5. In-room Toast Feedback Pill (replaces blocking window.alert)
+    this.buildToast(rw);
+  }
+
+  buildSkyAndCity(rw, rh, floorY) {
+    const sky = this.createSmoothGradientRect(0, 0, rw, floorY + 2, [
+      [0, "#0d1122"],
+      [0.32, "#1f2144"],
+      [0.64, "#4e3358"],
+      [0.88, "#a05954"],
+      [1, "#d98d68"],
+    ]);
+    this.backgroundLayer.addChild(sky);
+
+    // Twinkling upper twilight stars
+    for (let i = 0; i < 42; i++) {
+      const s = new Graphics();
+      const r = 0.8 + Math.random() * 1.4;
+      s.circle(0, 0, r).fill({ color: 0xffe8c2, alpha: 0.78 });
+      s.x = Math.random() * rw;
+      s.y = 40 + Math.random() * (floorY * 0.45);
+      s.baseAlpha = 0.3 + Math.random() * 0.6;
+      s.phase = Math.random() * Math.PI * 2;
+      this.stars.push(s);
+      this.backgroundLayer.addChild(s);
+    }
+
+    // Distant crescent moon
+    const moon = new Graphics();
+    const mx = rw * 0.16;
+    const my = 186;
+    moon.circle(mx, my, 62).fill({ color: 0xf7cfa0, alpha: 0.06 });
+    moon.circle(mx, my, 38).fill({ color: 0xffe8c2, alpha: 0.14 });
+    moon.circle(mx, my, 20).fill(0xfff1d6);
+    moon.circle(mx + 8, my - 5, 16).fill(0x1f2144);
+    this.backgroundLayer.addChild(moon);
+
+    // Layered dusk skyline silhouettes
+    const farCity = new Graphics();
+    let fx = 0;
+    while (fx < rw) {
+      const bw = 64 + ((fx * 7) % 68);
+      const bh = 95 + ((fx * 13) % 135);
+      farCity
+        .rect(fx, floorY - bh, bw, bh)
+        .fill({ color: 0x201d3b, alpha: 0.75 });
+      fx += bw - 4;
+    }
+
+    const nearCity = new Graphics();
+    let nx = 0;
+    while (nx < rw) {
+      const bw = 54 + ((nx * 11) % 62);
+      const bh = 68 + ((nx * 17) % 118);
+      nearCity.rect(nx, floorY - bh, bw, bh).fill(0x121528);
+
+      for (let wy = floorY - bh + 16; wy < floorY - 18; wy += 20) {
+        for (let wx = nx + 10; wx < nx + bw - 14; wx += 16) {
+          if ((wx * 3 + wy * 5) % 11 < 4) {
+            nearCity
+              .roundRect(wx, wy, 6, 9, 1.5)
+              .fill({ color: ROOM_COLORS.amber, alpha: 0.42 });
+          }
         }
+      }
+      nx += bw + 6;
+    }
+
+    this.backgroundLayer.addChild(farCity, nearCity);
+
+    // Overhead dark timber pergola
+    const pergola = new Graphics();
+    pergola.rect(0, 0, rw, 18).fill(0x1b1524);
+    for (let px = 40; px < rw; px += 120) {
+      pergola.rect(px, 0, 14, 42).fill(0x261d2f);
+    }
+
+    // Swooping warm festoon string lights
+    const cable = new Graphics();
+    const spans = 5;
+    const spanW = rw / spans;
+    for (let s = 0; s < spans; s++) {
+      const sx = s * spanW;
+      const ex = sx + spanW;
+      const midX = sx + spanW / 2;
+      const sagY = 74;
+
+      cable
+        .moveTo(sx, 36)
+        .quadraticCurveTo(midX, sagY, ex, 36)
+        .stroke({ width: 1.5, color: 0x2d2438 });
+
+      // 5 warm glowing bulbs along each drape
+      for (let b = 1; b <= 5; b++) {
+        const t = b / 6;
+        const bx = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * midX + t * t * ex;
+        const by = (1 - t) * (1 - t) * 36 + 2 * (1 - t) * t * sagY + t * t * 36;
+
+        const glow = new Graphics();
+        glow
+          .circle(bx, by + 4, 22)
+          .fill({ color: ROOM_COLORS.amber, alpha: 0.14 });
+        glow.circle(bx, by + 4, 9).fill({ color: 0xffe8c2, alpha: 0.35 });
+        glow.circle(bx, by + 4, 4.5).fill(0xfff7e6);
+        glow.phase = s * 1.3 + b * 0.7;
+        this.fairyGlows.push(glow);
+        this.backgroundLayer.addChild(glow);
       }
     }
 
-    // Pergola Wooden Beams along ceiling
-    wall.rect(0, 15, rw, 14).fill(0x3e2417);
-    for (let px = 40; px < rw; px += 80) {
-      wall.rect(px, 15, 12, 35).fill(0x2b180e);
-    }
+    this.backgroundLayer.addChild(pergola, cable);
 
-    // Hanging warm fairy lights
-    for (let lx = 30; lx < rw; lx += 45) {
-      wall.circle(lx, 56, 5).fill(0xffd166);
-      wall.moveTo(lx, 29).lineTo(lx, 56).stroke({ width: 1, color: 0x111111 });
-    }
-
-    // Glowing Neon Coffee Sign
-    wall
-      .roundRect(rw * 0.76, 55, 75, 55, 10)
-      .fill(0x200a16)
-      .stroke({ width: 2.5, color: 0xff8fab });
-
-    const neonCup = new Text({
-      text: "COFFEE",
+    // Subtle rooftop café glowing plaque on right horizon
+    const signCont = new Container();
+    signCont.position.set(rw - 210, floorY - 126);
+    const signBg = new Graphics()
+      .roundRect(-64, -22, 128, 44, 22)
+      .fill({ color: 0x101526, alpha: 0.9 })
+      .stroke({ width: 1.5, color: ROOM_COLORS.amber, alpha: 0.75 });
+    const signDot = new Graphics().circle(-42, 0, 4).fill(ROOM_COLORS.sage);
+    const signTxt = new Text({
+      text: "OPEN LATE",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14,
-        fontWeight: "900",
-        fill: 0xff8fab,
-        letterSpacing: 1,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 11.5,
+        fontWeight: "700",
+        fill: ROOM_COLORS.textPrimary,
+        letterSpacing: 1.6,
       },
     });
-    neonCup.anchor.set(0.5);
-    neonCup.position.set(rw * 0.76 + 37, 82);
+    signTxt.anchor.set(0.5);
+    signTxt.position.set(8, 0);
+    signCont.addChild(signBg, signDot, signTxt);
+    this.backgroundLayer.addChild(signCont);
+  }
 
-    this.backgroundLayer.addChild(wall, neonCup);
-
-    // ============================================
-    // 1.5 FLOATING ROOFTOP CONTACT DOSSIER CARDS
-    // ============================================
-    const cardW = Math.min(480, (rw - 140) / 3);
-    const cardH = 340;
-    const cardGap = 32;
-    const startX = (rw - (cardW * 3 + cardGap * 2)) / 2 + cardW / 2;
-    const cardY = 88 + cardH / 2;
-
-    this.createDirectContactCard(startX, cardY, cardW, cardH);
-    this.createCollabCard(startX + cardW + cardGap, cardY, cardW, cardH);
-    this.createSocialsCard(startX + (cardW + cardGap) * 2, cardY, cardW, cardH);
-
-    // ============================================
-    // 2. FLOOR: CEDAR ROOFTOP DECK & PLANTS
-    // ============================================
+  buildTerrace(rw, rh, floorY) {
     const floor = new Graphics();
 
-    floor.rect(0, floorY, rw, rh - floorY).fill(0x381f12);
-
-    for (let fx = 0; fx < rw; fx += 75) {
-      floor
-        .moveTo(fx, floorY)
-        .lineTo(fx - 35, rh)
-        .stroke({ width: 1.5, color: 0x221109, alpha: 0.8 });
+    // Smoked-glass rooftop balustrade
+    floor.rect(0, floorY - 38, rw, 38).fill({ color: 0x171e33, alpha: 0.32 });
+    floor.rect(0, floorY - 38, rw, 3).fill({ color: 0xf5a962, alpha: 0.4 });
+    for (let rx = 80; rx < rw; rx += 160) {
+      floor.rect(rx, floorY - 38, 4, 38).fill({ color: 0x2c253d, alpha: 0.9 });
     }
 
-    // Balcony glass railing
+    // Dark walnut rooftop deck planks
+    floor.rect(0, floorY, rw, rh - floorY).fill(0x1b1726);
     floor
-      .rect(0, floorY - 32, rw, 32)
-      .fill({ color: 0x38bdf8, alpha: 0.15 })
-      .stroke({ width: 2, color: 0x38bdf8, alpha: 0.5 });
+      .rect(0, floorY, rw, 2.5)
+      .fill({ color: ROOM_COLORS.amber, alpha: 0.32 });
 
-    // Potted Fiddle-Leaf Plant (Right Corner)
-    floor.roundRect(rw * 0.94 - 14, floorY - 25, 28, 30, 4).fill(0x5c4033);
-    floor.circle(rw * 0.94, floorY - 45, 22).fill(0x22c55e);
-    floor.circle(rw * 0.94 - 12, floorY - 38, 16).fill(0x16a34a);
+    for (let fx = 0; fx < rw; fx += 86) {
+      floor
+        .moveTo(fx, floorY)
+        .lineTo(fx - 40, rh)
+        .stroke({ width: 1.5, color: 0x100d18, alpha: 0.75 });
+    }
+
+    // Muted sage-teal potted planters flanking left & right edges
+    [72, rw - 72].forEach((px) => {
+      floor.roundRect(px - 22, floorY - 34, 44, 36, 6).fill(0x3a2d3a);
+      floor.circle(px, floorY - 56, 26).fill(0x274c4a);
+      floor.circle(px - 14, floorY - 48, 18).fill(0x346058);
+      floor.circle(px + 12, floorY - 46, 16).fill(0x213f40);
+      floor
+        .circle(px - 8, floorY - 64, 9)
+        .fill({ color: ROOM_COLORS.amber, alpha: 0.14 });
+    });
 
     this.foregroundLayer.addChild(floor);
+  }
 
-    // ============================================
-    // 3. PHYSICAL INTERACTIVE CAFE PROPS
-    // ============================================
+  buildCafeProps(rw, floorY) {
+    // Left: Minimal Espresso Counter with rising steam
+    const barX = rw * 0.22;
+    const barG = new Graphics();
+    barG.roundRect(-92, -46, 184, 46, 6).fill(0x2d2029);
+    barG.roundRect(-96, -50, 192, 6, 3).fill(0x4a3540);
+    // Compact espresso machine
+    barG.roundRect(-62, -92, 54, 42, 5).fill(0x39435e);
+    barG.rect(-54, -84, 38, 18).fill(0x13192d);
+    barG.circle(-44, -75, 3).fill(ROOM_COLORS.coral);
+    // Ceramic cups
+    barG.roundRect(14, -64, 14, 14, 3).fill(ROOM_COLORS.textPrimary);
+    barG.roundRect(36, -64, 14, 14, 3).fill(ROOM_COLORS.textPrimary);
+    barG.position.set(barX, floorY + 26);
+    this.foregroundLayer.addChild(barG);
 
-    // PROP 1: Espresso Bar Counter & Steaming Machine (Left)
-    const barGfx = new Graphics();
-
-    // Wooden Counter
-    barGfx
-      .roundRect(-90, -45, 180, 45, 6)
-      .fill(0x4a2a18)
-      .stroke({ width: 3, color: 0x221109 });
-    barGfx.rect(-80, 0, 12, floorY * 0.14).fill(0x221109);
-    barGfx.rect(68, 0, 12, floorY * 0.14).fill(0x221109);
-
-    // Stainless Espresso Machine with Steam
-    barGfx
-      .roundRect(-60, -95, 60, 50, 4)
-      .fill(0x94a3b8)
-      .stroke({ width: 2, color: 0x334155 });
-    barGfx.rect(-52, -88, 44, 22).fill(0x1e293b); // Gauge & dial
-    barGfx.circle(-40, -77, 4).fill(0xff8fab);
-
-    // Ceramic Coffee Cups
-    barGfx.roundRect(15, -60, 16, 15, 3).fill(0xffffff);
-    barGfx.roundRect(38, -60, 16, 15, 3).fill(0xffffff);
-
+    // Rising coffee steam puffs
     this.steamLayer = new Container();
-    this.steamLayer.position.set(rw * 0.2 - 30, floorY - 80);
-    this.furnitureLayer.addChild(this.steamLayer);
-
+    this.steamLayer.position.set(barX + 21, floorY - 42);
     for (let s = 0; s < 6; s++) {
       const p = new Graphics()
-        .circle(0, 0, 2.5 + Math.random() * 2)
-        .fill({ color: 0xffffff, alpha: 0.35 });
+        .circle(0, 0, 3 + Math.random() * 2.5)
+        .fill({ color: ROOM_COLORS.textPrimary, alpha: 0.24 });
       p.x = (Math.random() - 0.5) * 6;
-      p.y = -s * 6;
-      p.vy = 0.35 + Math.random() * 0.2;
-      p.vx = (Math.random() - 0.5) * 0.25;
+      p.y = -s * 8;
+      p.vy = 0.28 + Math.random() * 0.18;
+      p.vx = (Math.random() - 0.5) * 0.18;
       this.steamLayer.addChild(p);
       this.steamPuffs.push(p);
     }
+    this.foregroundLayer.addChild(this.steamLayer);
 
-    this.addInteractiveProp({
-      x: rw * 0.2,
-      y: floorY + 15,
-      graphics: barGfx,
-      label: "DIRECT CONTACT BAR",
-      color: 0xff8fab,
-      badgeY: -130,
-      onInspect: () => {
-        this.inspectDirectContact();
-      },
-    });
-
-    // PROP 2: Balcony Cafe Table & Postcard (Center)
-    const tableGfx = new Graphics();
-
-    tableGfx
-      .ellipse(0, 0, 55, 20)
-      .fill(0x422818)
-      .stroke({ width: 2.5, color: 0x1b0e06 });
-    tableGfx.rect(-5, 0, 10, 30).fill(0x1b0e06);
-
-    // Postcard & Stamp on table
-    tableGfx
-      .roundRect(-25, -16, 32, 22, 2)
-      .fill(0xfffbeb)
-      .stroke({ width: 1, color: 0xff8fab });
-    tableGfx.circle(-10, -8, 4).fill(0xff8fab);
-
-    // Ceramic Latte Mug
-    tableGfx.roundRect(14, -18, 14, 14, 2).fill(0xffffff);
-
-    this.addInteractiveProp({
-      x: rw * 0.5,
-      y: floorY + 20,
-      graphics: tableGfx,
-      label: "COLLABORATE & CHAT",
-      color: 0x38bdf8,
-      badgeY: -80,
-      onInspect: () => {
-        this.inspectCollaboration();
-      },
-    });
-
-    // PROP 3: Social Jukebox & Bulletin Board (Right)
-    const boardGfx = new Graphics();
-
-    boardGfx
-      .roundRect(-55, -135, 110, 135, 6)
-      .fill(0x281810)
-      .stroke({ width: 3, color: 0xf97316 });
-
-    // Hanging Plaques for GitHub & LinkedIn
-    boardGfx
-      .roundRect(-45, -120, 90, 42, 4)
-      .fill(0x141b28)
-      .stroke({ width: 1.5, color: 0xf97316 });
-
-    boardGfx
-      .roundRect(-45, -68, 90, 42, 4)
-      .fill(0x141b28)
-      .stroke({ width: 1.5, color: 0x38bdf8 });
-
-    this.addInteractiveProp({
-      x: rw * 0.8,
-      y: floorY + 15,
-      graphics: boardGfx,
-      label: "SOCIAL CHANNELS",
-      color: 0xf97316,
-      badgeY: -155,
-      onInspect: () => {
-        this.inspectSocials();
-      },
-    });
+    // Center: Small bistro table with glowing brass candle lantern
+    const tableG = new Graphics();
+    tableG.ellipse(0, 0, 62, 13).fill(0x3d2e3d);
+    tableG.rect(-5, 0, 10, 42).fill(0x231b2b);
+    tableG.ellipse(0, 42, 26, 6).fill(0x1b1524);
+    // Candle lantern glow
+    tableG.circle(0, -14, 28).fill({ color: ROOM_COLORS.amber, alpha: 0.16 });
+    tableG.roundRect(-7, -22, 14, 18, 3).fill(0x1a1524);
+    tableG.circle(0, -13, 4.5).fill(0xffe8c2);
+    tableG.position.set(rw * 0.5, floorY + 14);
+    this.foregroundLayer.addChild(tableG);
   }
 
-  createDirectContactCard(x, y, w, h) {
+  makeInteractiveCard(x, y, w, h, accent, onTap) {
     const cont = new Container();
     cont.position.set(x, y);
     cont.eventMode = "static";
     cont.cursor = "pointer";
 
-    const spring = new Spring(1.0, 260, 14);
-
+    const spring = new Spring(1.0, 240, 15);
     const shadow = new Graphics()
-      .roundRect(-w / 2 + 6, -h / 2 + 8, w, h, 16)
-      .fill({ color: 0x000000, alpha: 0.65 });
+      .roundRect(-w / 2 + 6, -h / 2 + 10, w, h, 20)
+      .fill({ color: 0x060812, alpha: 0.56 });
 
     const bg = new Graphics();
-    this.drawContactCardShell(bg, w, h, false, 0xff8fab);
+    const paint = (hovered) => {
+      bg.clear()
+        .roundRect(-w / 2, -h / 2, w, h, 20)
+        .fill({
+          color: hovered ? ROOM_COLORS.surfaceHover : ROOM_COLORS.surface,
+          alpha: 0.94,
+        })
+        .stroke({
+          width: hovered ? 2.2 : 1.5,
+          color: accent,
+          alpha: hovered ? 0.95 : 0.5,
+        });
+    };
+    paint(false);
 
-    const badgeTxt = new Text({
-      text: "DIRECT COMMUNICATION",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 12.5,
-        fontWeight: "900",
-        fill: 0xff8fab,
-        letterSpacing: 0.8,
-      },
-    });
-    badgeTxt.position.set(10, 5);
+    const topAccent = new Graphics()
+      .roundRect(-w / 2 + 32, -h / 2, w - 64, 3, 2)
+      .fill({ color: accent, alpha: 0.9 });
 
-    const bBg = new Graphics()
-      .roundRect(0, 0, badgeTxt.width + 20, 26, 6)
-      .fill({ color: 0x1e1524, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0xff8fab, alpha: 0.75 });
-
-    const badgeCont = new Container();
-    badgeCont.position.set(-w / 2 + 18, -h / 2 + 18);
-    badgeCont.addChild(bBg, badgeTxt);
-
-    const titleTxt = new Text({
-      text: "GET IN TOUCH",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.5,
-      },
-    });
-    titleTxt.position.set(-w / 2 + 18, -h / 2 + 54);
-
-    // Email Pill
-    const emailBtn = new Container();
-    emailBtn.position.set(-w / 2 + 18, -h / 2 + 92);
-    emailBtn.eventMode = "static";
-    emailBtn.cursor = "pointer";
-
-    const eBg = new Graphics()
-      .roundRect(0, 0, w - 36, 44, 8)
-      .fill({ color: 0x161220, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0x473950 });
-
-    const eTxt = new Text({
-      text: `✉  ${PORTFOLIO.contact.email}`,
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    eTxt.position.set(14, 12);
-    emailBtn.addChild(eBg, eTxt);
-    emailBtn.on("pointertap", (e) => {
-      e.stopPropagation();
-      this.copyToClipboard(
-        PORTFOLIO.contact.email,
-        "Email copied to clipboard!",
-      );
-      if (typeof window !== "undefined") {
-        window.open(`mailto:${PORTFOLIO.contact.email}`, "_self");
-      }
-    });
-
-    // Phone Pill
-    const phoneBtn = new Container();
-    phoneBtn.position.set(-w / 2 + 18, -h / 2 + 144);
-    phoneBtn.eventMode = "static";
-    phoneBtn.cursor = "pointer";
-
-    const pBg = new Graphics()
-      .roundRect(0, 0, w - 36, 44, 8)
-      .fill({ color: 0x161220, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0x473950 });
-
-    const pTxt = new Text({
-      text: `☎  ${PORTFOLIO.contact.phone}`,
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    pTxt.position.set(14, 12);
-    phoneBtn.addChild(pBg, pTxt);
-    phoneBtn.on("pointertap", (e) => {
-      e.stopPropagation();
-      this.copyToClipboard(
-        PORTFOLIO.contact.phone,
-        "Phone number copied to clipboard!",
-      );
-      if (typeof window !== "undefined") {
-        window.open(`tel:${PORTFOLIO.contact.phone}`, "_self");
-      }
-    });
-
-    // Location
-    const locTxt = new Text({
-      text: `📍 ${PORTFOLIO.contact.location} (Worldwide Remote)`,
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: "600",
-        fill: 0x94a3b8,
-      },
-    });
-    locTxt.position.set(-w / 2 + 18, -h / 2 + 200);
-
-    // CTA Button
-    const ctaBg = new Graphics()
-      .roundRect(-w / 2 + 18, h / 2 - 46, w - 36, 36, 8)
-      .fill(0x1e1526)
-      .stroke({ width: 1.5, color: 0xff8fab });
-
-    const ctaTxt = new Text({
-      text: "OPEN CONTACT DOSSIER ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.8,
-      },
-    });
-    ctaTxt.anchor.set(0.5);
-    ctaTxt.position.set(0, h / 2 - 28);
-
-    cont.addChild(
-      shadow,
-      bg,
-      badgeCont,
-      titleTxt,
-      emailBtn,
-      phoneBtn,
-      locTxt,
-      ctaBg,
-      ctaTxt,
-    );
+    cont.addChild(shadow, bg, topAccent);
 
     cont.on("pointerover", () => {
-      spring.target = 1.04;
-      this.drawContactCardShell(bg, w, h, true, 0xff8fab);
+      spring.target = 1.03;
+      paint(true);
     });
-
     cont.on("pointerout", () => {
       spring.target = 1.0;
-      this.drawContactCardShell(bg, w, h, false, 0xff8fab);
+      paint(false);
     });
-
     cont.on("pointerdown", () => {
-      spring.set(0.96);
+      spring.set(0.975);
     });
-
-    cont.on("pointertap", () => {
-      this.inspectDirectContact();
-    });
-
-    this.furnitureLayer.addChild(cont);
-    if (!this.contactCards) this.contactCards = [];
-    this.contactCards.push({ container: cont, spring });
-  }
-
-  createCollabCard(x, y, w, h) {
-    const cont = new Container();
-    cont.position.set(x, y);
-    cont.eventMode = "static";
-    cont.cursor = "pointer";
-
-    const spring = new Spring(1.0, 260, 14);
-
-    const shadow = new Graphics()
-      .roundRect(-w / 2 + 6, -h / 2 + 8, w, h, 16)
-      .fill({ color: 0x000000, alpha: 0.65 });
-
-    const bg = new Graphics();
-    this.drawContactCardShell(bg, w, h, false, 0x38bdf8);
-
-    const badgeTxt = new Text({
-      text: "COLLABORATION & ROLES",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 12.5,
-        fontWeight: "900",
-        fill: 0x38bdf8,
-        letterSpacing: 0.8,
-      },
-    });
-    badgeTxt.position.set(10, 5);
-
-    const bBg = new Graphics()
-      .roundRect(0, 0, badgeTxt.width + 20, 26, 6)
-      .fill({ color: 0x0e1b2e, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0x38bdf8, alpha: 0.75 });
-
-    const badgeCont = new Container();
-    badgeCont.position.set(-w / 2 + 18, -h / 2 + 18);
-    badgeCont.addChild(bBg, badgeTxt);
-
-    const titleTxt = new Text({
-      text: "LET'S BUILD TOGETHER",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.5,
-      },
-    });
-    titleTxt.position.set(-w / 2 + 18, -h / 2 + 54);
-
-    const subTxt = new Text({
-      text: "Open to Full-Time, Remote & Contract Roles",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14,
-        fontWeight: "700",
-        fill: 0x38bdf8,
-      },
-    });
-    subTxt.position.set(-w / 2 + 18, -h / 2 + 88);
-
-    const descTxt = new Text({
-      text: "Available to engineer high-performance Unity gameplay systems, physics simulations, PixiJS / Canvas web interactive experiences, and robust Node.js architectures.",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fill: 0xd1d5db,
-        lineHeight: 20,
-        wordWrap: true,
-        wordWrapWidth: w - 36,
-      },
-    });
-    descTxt.position.set(-w / 2 + 18, -h / 2 + 118);
-
-    // Focus chips
-    const chipsTxt = new Text({
-      text: "FOCUS: UNITY C#  •  PIXIJS  •  PHYSICS  •  NODE.JS",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 12,
-        fontWeight: "900",
-        fill: 0x94a3b8,
-        letterSpacing: 0.6,
-      },
-    });
-    chipsTxt.position.set(-w / 2 + 18, -h / 2 + 200);
-
-    // CTA Button
-    const ctaBg = new Graphics()
-      .roundRect(-w / 2 + 18, h / 2 - 46, w - 36, 36, 8)
-      .fill(0x0f1c2d)
-      .stroke({ width: 1.5, color: 0x38bdf8 });
-
-    const ctaTxt = new Text({
-      text: "VIEW COLLAB DETAILS ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.8,
-      },
-    });
-    ctaTxt.anchor.set(0.5);
-    ctaTxt.position.set(0, h / 2 - 28);
-
-    cont.addChild(
-      shadow,
-      bg,
-      badgeCont,
-      titleTxt,
-      subTxt,
-      descTxt,
-      chipsTxt,
-      ctaBg,
-      ctaTxt,
-    );
-
-    cont.on("pointerover", () => {
-      spring.target = 1.04;
-      this.drawContactCardShell(bg, w, h, true, 0x38bdf8);
-    });
-
-    cont.on("pointerout", () => {
-      spring.target = 1.0;
-      this.drawContactCardShell(bg, w, h, false, 0x38bdf8);
-    });
-
-    cont.on("pointerdown", () => {
-      spring.set(0.96);
-    });
-
-    cont.on("pointertap", () => {
-      this.inspectCollaboration();
-    });
-
-    this.furnitureLayer.addChild(cont);
-    if (!this.contactCards) this.contactCards = [];
-    this.contactCards.push({ container: cont, spring });
-  }
-
-  createSocialsCard(x, y, w, h) {
-    const cont = new Container();
-    cont.position.set(x, y);
-    cont.eventMode = "static";
-    cont.cursor = "pointer";
-
-    const spring = new Spring(1.0, 260, 14);
-
-    const shadow = new Graphics()
-      .roundRect(-w / 2 + 6, -h / 2 + 8, w, h, 16)
-      .fill({ color: 0x000000, alpha: 0.65 });
-
-    const bg = new Graphics();
-    this.drawContactCardShell(bg, w, h, false, 0xf97316);
-
-    const badgeTxt = new Text({
-      text: "DEVELOPER NETWORKS",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 12.5,
-        fontWeight: "900",
-        fill: 0xf97316,
-        letterSpacing: 0.8,
-      },
-    });
-    badgeTxt.position.set(10, 5);
-
-    const bBg = new Graphics()
-      .roundRect(0, 0, badgeTxt.width + 20, 26, 6)
-      .fill({ color: 0x24160e, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0xf97316, alpha: 0.75 });
-
-    const badgeCont = new Container();
-    badgeCont.position.set(-w / 2 + 18, -h / 2 + 18);
-    badgeCont.addChild(bBg, badgeTxt);
-
-    const titleTxt = new Text({
-      text: "ONLINE PROFILES",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.5,
-      },
-    });
-    titleTxt.position.set(-w / 2 + 18, -h / 2 + 54);
-
-    // GitHub Pill
-    const ghBtn = new Container();
-    ghBtn.position.set(-w / 2 + 18, -h / 2 + 92);
-    ghBtn.eventMode = "static";
-    ghBtn.cursor = "pointer";
-
-    const ghBg = new Graphics()
-      .roundRect(0, 0, w - 36, 44, 8)
-      .fill({ color: 0x161622, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0xf97316 });
-
-    const ghTxt = new Text({
-      text: "🐙  GitHub · @gaurav01singh ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    ghTxt.position.set(14, 12);
-    ghBtn.addChild(ghBg, ghTxt);
-    ghBtn.on("pointertap", (e) => {
-      e.stopPropagation();
-      if (typeof window !== "undefined") {
-        window.open(PORTFOLIO.about.github, "_blank");
-      }
-    });
-
-    // LinkedIn Pill
-    const liBtn = new Container();
-    liBtn.position.set(-w / 2 + 18, -h / 2 + 144);
-    liBtn.eventMode = "static";
-    liBtn.cursor = "pointer";
-
-    const liBg = new Graphics()
-      .roundRect(0, 0, w - 36, 44, 8)
-      .fill({ color: 0x161622, alpha: 0.85 })
-      .stroke({ width: 1.2, color: 0x38bdf8 });
-
-    const liTxt = new Text({
-      text: "💼  LinkedIn · @gaurav10singh ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    liTxt.position.set(14, 12);
-    liBtn.addChild(liBg, liTxt);
-    liBtn.on("pointertap", (e) => {
-      e.stopPropagation();
-      if (typeof window !== "undefined") {
-        window.open(PORTFOLIO.about.linkedin, "_blank");
-      }
-    });
-
-    const infoTxt = new Text({
-      text: "All repositories & credentials public and verified",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: "600",
-        fill: 0x94a3b8,
-      },
-    });
-    infoTxt.position.set(-w / 2 + 18, -h / 2 + 200);
-
-    // CTA Button
-    const ctaBg = new Graphics()
-      .roundRect(-w / 2 + 18, h / 2 - 46, w - 36, 36, 8)
-      .fill(0x22130c)
-      .stroke({ width: 1.5, color: 0xf97316 });
-
-    const ctaTxt = new Text({
-      text: "OPEN BULLETIN BOARD ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 0.8,
-      },
-    });
-    ctaTxt.anchor.set(0.5);
-    ctaTxt.position.set(0, h / 2 - 28);
-
-    cont.addChild(
-      shadow,
-      bg,
-      badgeCont,
-      titleTxt,
-      ghBtn,
-      liBtn,
-      infoTxt,
-      ctaBg,
-      ctaTxt,
-    );
-
-    cont.on("pointerover", () => {
-      spring.target = 1.04;
-      this.drawContactCardShell(bg, w, h, true, 0xf97316);
-    });
-
-    cont.on("pointerout", () => {
-      spring.target = 1.0;
-      this.drawContactCardShell(bg, w, h, false, 0xf97316);
-    });
-
-    cont.on("pointerdown", () => {
-      spring.set(0.96);
-    });
-
-    cont.on("pointertap", () => {
-      this.inspectSocials();
-    });
-
-    this.furnitureLayer.addChild(cont);
-    if (!this.contactCards) this.contactCards = [];
-    this.contactCards.push({ container: cont, spring });
-  }
-
-  drawContactCardShell(g, w, h, isHovered, accentColor = 0xff8fab) {
-    g.clear();
-
-    if (isHovered) {
-      g.roundRect(-w / 2, -h / 2, w, h, 16)
-        .fill({ color: 0x161320, alpha: 0.82 })
-        .stroke({ width: 2.0, color: 0xffffff });
-
-      g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, 3, 1.5).fill({
-        color: 0xffffff,
-        alpha: 0.5,
-      });
-    } else {
-      g.roundRect(-w / 2, -h / 2, w, h, 16)
-        .fill({ color: 0x0c0814, alpha: 0.65 })
-        .stroke({ width: 1.5, color: accentColor, alpha: 0.65 });
-
-      g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, 3, 1.5).fill({
-        color: accentColor,
-        alpha: 0.75,
-      });
+    if (onTap) {
+      cont.on("pointertap", onTap);
     }
+
+    return { container: cont, spring };
   }
 
-  inspectDirectContact() {
-    const c = new Container();
+  buildDirectCard(x, y, w, h) {
+    const accent = ROOM_COLORS.coral;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectDirectContact(),
+    );
+    const c = obj.container;
 
-    const title = new Text({
-      text: "Direct Contact Channels (Click to Open / Copy)",
+    const head = new Text({
+      text: "DIRECT CONTACT",
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 12.5,
+        fontWeight: "700",
+        fill: accent,
+        letterSpacing: 1.6,
       },
     });
-    title.position.set(0, 0);
+    head.position.set(-w / 2 + 28, -h / 2 + 28);
 
-    // Email Button
-    const emailBtn = new Container();
-    emailBtn.position.set(0, 36);
-    emailBtn.eventMode = "static";
-    emailBtn.cursor = "pointer";
-
-    const eBg = new Graphics()
-      .roundRect(0, 0, 700, 54, 8)
-      .fill({ color: 0x161e2e, alpha: 0.85 })
-      .stroke({ width: 1.5, color: 0x475569 });
-
-    const eTxt = new Text({
-      text: `✉  Email: ${PORTFOLIO.contact.email}  (Click to Copy / Open ↗)`,
+    const sub = new Text({
+      text: "Reach out directly",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 15,
-        fontWeight: "bold",
-        fill: 0xffffff,
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 21,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
       },
     });
-    eTxt.position.set(16, 17);
+    sub.position.set(-w / 2 + 28, -h / 2 + 52);
 
-    emailBtn.addChild(eBg, eTxt);
-    emailBtn.on("pointertap", () => {
-      this.copyToClipboard(
-        PORTFOLIO.contact.email,
-        "Email copied to clipboard!",
-      );
-      if (typeof window !== "undefined") {
-        window.open(`mailto:${PORTFOLIO.contact.email}`, "_self");
-      }
-    });
+    const sep = new Graphics()
+      .moveTo(-w / 2 + 28, -h / 2 + 90)
+      .lineTo(w / 2 - 28, -h / 2 + 90)
+      .stroke({ width: 1, color: ROOM_COLORS.textPrimary, alpha: 0.1 });
 
-    // Phone Button
-    const phoneBtn = new Container();
-    phoneBtn.position.set(0, 102);
-    phoneBtn.eventMode = "static";
-    phoneBtn.cursor = "pointer";
+    c.addChild(head, sub, sep);
 
-    const pBg = new Graphics()
-      .roundRect(0, 0, 700, 54, 8)
-      .fill({ color: 0x161e2e, alpha: 0.85 })
-      .stroke({ width: 1.5, color: 0x475569 });
-
-    const pTxt = new Text({
-      text: `☎  Phone / WhatsApp: ${PORTFOLIO.contact.phone}  (Click to Copy / Call ↗)`,
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 15,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    pTxt.position.set(16, 17);
-
-    phoneBtn.addChild(pBg, pTxt);
-    phoneBtn.on("pointertap", () => {
-      this.copyToClipboard(
-        PORTFOLIO.contact.phone,
-        "Phone number copied to clipboard!",
-      );
-      if (typeof window !== "undefined") {
-        window.open(`tel:${PORTFOLIO.contact.phone}`, "_self");
-      }
-    });
-
-    // GitHub Link Button
-    const ghBtn = new Container();
-    ghBtn.position.set(0, 168);
-    ghBtn.eventMode = "static";
-    ghBtn.cursor = "pointer";
-
-    const ghBg = new Graphics()
-      .roundRect(0, 0, 340, 48, 8)
-      .fill({ color: 0x161e2e, alpha: 0.85 })
-      .stroke({ width: 1.5, color: 0x475569 });
-
-    const ghTxt = new Text({
-      text: "🐙  GitHub Profile ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    ghTxt.position.set(16, 14);
-    ghBtn.addChild(ghBg, ghTxt);
-    ghBtn.on("pointertap", () => {
-      if (typeof window !== "undefined") {
-        window.open(PORTFOLIO.about.github, "_blank");
-      }
-    });
-
-    // LinkedIn Link Button
-    const liBtn = new Container();
-    liBtn.position.set(360, 168);
-    liBtn.eventMode = "static";
-    liBtn.cursor = "pointer";
-
-    const liBg = new Graphics()
-      .roundRect(0, 0, 340, 48, 8)
-      .fill({ color: 0x161e2e, alpha: 0.85 })
-      .stroke({ width: 1.5, color: 0x475569 });
-
-    const liTxt = new Text({
-      text: "💼  LinkedIn Profile ↗",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14.5,
-        fontWeight: "bold",
-        fill: 0xffffff,
-      },
-    });
-    liTxt.position.set(16, 14);
-    liBtn.addChild(liBg, liTxt);
-    liBtn.on("pointertap", () => {
-      if (typeof window !== "undefined") {
-        window.open(PORTFOLIO.about.linkedin, "_blank");
-      }
-    });
-
-    // Location
-    const loc = new Text({
-      text: `📍 Location: ${PORTFOLIO.contact.location} (Worldwide Remote / On-Site Available)`,
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14,
-        fontWeight: "bold",
-        fill: 0x94a3b8,
-      },
-    });
-    loc.position.set(0, 230);
-
-    c.addChild(title, emailBtn, phoneBtn, ghBtn, liBtn, loc);
-
-    this.showInspector({
-      title: "Espresso Bar — Direct Contact & Profiles",
-      icon: "",
-      color: 0xffffff,
-      width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
-      content: c,
-    });
-  }
-
-  inspectCollaboration() {
-    const c = new Container();
-
-    const title = new Text({
-      text: "Let's Build Games & Interactive Software",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
-      },
-    });
-    title.position.set(0, 0);
-
-    const desc = new Text({
-      text: "Whether you're developing a Unity title that needs gameplay polish and physics feel, building a high-speed PixiJS / Canvas web experience, or structuring a full-stack Node.js backend — I'm always eager to collaborate.\n\nI love tackling tricky performance bottlenecks, designing juicy animations, and turning complex ideas into software people genuinely enjoy using.",
-      style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 15.5,
-        fill: 0xd0d7de,
-        lineHeight: 23,
-        wordWrap: true,
-        wordWrapWidth: 680,
-      },
-    });
-    desc.position.set(0, 36);
-
-    c.addChild(title, desc);
-
-    this.showInspector({
-      title: "Collaboration Invitation",
-      icon: "",
-      color: 0xffffff,
-      width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
-      content: c,
-    });
-  }
-
-  inspectSocials() {
-    const c = new Container();
-
-    const title = new Text({
-      text: "Social Channels & Profiles (Click to Open)",
-      style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
-      },
-    });
-    title.position.set(0, 0);
-
-    const socials = PORTFOLIO.contact.socials || [
+    const rows = [
       {
-        name: "GitHub",
-        handle: "gaurav01singh",
-        url: PORTFOLIO.about.github || "https://github.com/gaurav01singh",
+        label: "EMAIL",
+        value: this.contact.email || "gauravsingh02195@gmail.com",
       },
-      {
-        name: "LinkedIn",
-        handle: "gaurav10singh",
-        url:
-          PORTFOLIO.about.linkedin || "https://linkedin.com/in/gaurav10singh",
-      },
+      { label: "PHONE", value: this.contact.phone || "+91 6388474535" },
+      { label: "LOCATION", value: this.contact.location || "India" },
     ];
 
-    let sy = 36;
-    socials.forEach((s) => {
-      const btn = new Container();
-      btn.position.set(0, sy);
-      btn.eventMode = "static";
-      btn.cursor = "pointer";
+    let ry = -h / 2 + 108;
+    rows.forEach((r) => {
+      const box = new Graphics()
+        .roundRect(-w / 2 + 28, ry, w - 56, 56, 12)
+        .fill({ color: 0x101526, alpha: 0.86 })
+        .stroke({ width: 1, color: accent, alpha: 0.22 });
 
-      const bg = new Graphics()
-        .roundRect(0, 0, 700, 64, 8)
-        .fill({ color: 0x161e2e, alpha: 0.85 })
-        .stroke({ width: 1.5, color: 0x475569 });
-
-      const n = new Text({
-        text: `${s.name.toUpperCase()} (Click to Open ↗)`,
+      const lbl = new Text({
+        text: r.label,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 16,
-          fontWeight: "900",
-          fill: 0xffffff,
-          letterSpacing: 0.5,
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 10.5,
+          fontWeight: "700",
+          fill: ROOM_COLORS.textMuted,
+          letterSpacing: 1.2,
         },
       });
-      n.position.set(16, 12);
+      lbl.position.set(-w / 2 + 44, ry + 10);
 
-      const d = new Text({
-        text: `${s.url}`,
+      const val = new Text({
+        text: r.value,
         style: {
-          fontFamily: "system-ui, sans-serif",
-          fontSize: 13.5,
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 14,
           fontWeight: "600",
-          fill: 0x38bdf8,
+          fill: ROOM_COLORS.textPrimary,
         },
       });
-      d.position.set(16, 36);
+      val.position.set(-w / 2 + 44, ry + 27);
 
-      btn.addChild(bg, n, d);
-
-      btn.on("pointerover", () => {
-        bg.clear()
-          .roundRect(0, 0, 700, 64, 8)
-          .fill({ color: 0x1e293b, alpha: 0.95 })
-          .stroke({ width: 2, color: 0xffffff });
-      });
-
-      btn.on("pointerout", () => {
-        bg.clear()
-          .roundRect(0, 0, 700, 64, 8)
-          .fill({ color: 0x161e2e, alpha: 0.85 })
-          .stroke({ width: 1.5, color: 0x475569 });
-      });
-
-      btn.on("pointertap", () => {
-        if (typeof window !== "undefined") {
-          window.open(s.url, "_blank");
-        }
-      });
-
-      c.addChild(btn);
-      sy += 76;
+      c.addChild(box, lbl, val);
+      ry += 66;
     });
 
-    this.showInspector({
-      title: "Social Bulletin Board",
-      icon: "",
-      color: 0xffffff,
-      width: 760,
-      x: (this.roomWidth - 760) / 2,
-      y: 60,
-      content: c,
+    const cta = new Text({
+      text: "Copy email & inspect  →",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 13.5,
+        fontWeight: "600",
+        fill: accent,
+      },
     });
+    cta.position.set(-w / 2 + 28, h / 2 - 36);
+    c.addChild(cta);
+
+    return obj;
+  }
+
+  buildCollabCard(x, y, w, h) {
+    const accent = ROOM_COLORS.amber;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectCollaboration(),
+    );
+    const c = obj.container;
+
+    // Availability pill
+    const pill = new Graphics()
+      .roundRect(-98, -h / 2 + 30, 196, 28, 14)
+      .fill({ color: ROOM_COLORS.sage, alpha: 0.16 })
+      .stroke({ width: 1, color: ROOM_COLORS.sage, alpha: 0.55 });
+    const pillDot = new Graphics()
+      .circle(-78, -h / 2 + 44, 4)
+      .fill(ROOM_COLORS.sage);
+    const pillTxt = new Text({
+      text: "OPEN TO COLLAB",
+      style: {
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 11,
+        fontWeight: "700",
+        fill: ROOM_COLORS.sage,
+        letterSpacing: 1.4,
+      },
+    });
+    pillTxt.anchor.set(0.5);
+    pillTxt.position.set(10, -h / 2 + 44);
+
+    const title = new Text({
+      text: "Let's build something\nworth playing.",
+      style: {
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 30,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
+        align: "center",
+        lineHeight: 38,
+      },
+    });
+    title.anchor.set(0.5);
+    title.position.set(0, -48);
+
+    const desc = new Text({
+      text: "Available for Unity game systems, interactive PixiJS web worlds, and full-stack collaborations.",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 15,
+        fill: ROOM_COLORS.textSecondary,
+        align: "center",
+        lineHeight: 23,
+        wordWrap: true,
+        wordWrapWidth: w - 72,
+      },
+    });
+    desc.anchor.set(0.5);
+    desc.position.set(0, 32);
+
+    // Primary Copy Email button inside card
+    const btn = new Container();
+    btn.position.set(0, 114);
+    btn.eventMode = "static";
+    btn.cursor = "pointer";
+
+    const btnBg = new Graphics().roundRect(-124, -22, 248, 44, 22).fill(accent);
+    const btnTxt = new Text({
+      text: "Copy Email Address",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 14,
+        fontWeight: "700",
+        fill: 0x101526,
+      },
+    });
+    btnTxt.anchor.set(0.5);
+    btn.addChild(btnBg, btnTxt);
+    btn.on("pointertap", (e) => {
+      e.stopPropagation();
+      this.copyToClipboard(
+        this.contact.email || "gauravsingh02195@gmail.com",
+        `Copied ${this.contact.email || "email"}`,
+      );
+    });
+
+    const cta = new Text({
+      text: "Collaboration details  →",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 13,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textMuted,
+      },
+    });
+    cta.anchor.set(0.5);
+    cta.position.set(0, h / 2 - 28);
+
+    c.addChild(pill, pillDot, pillTxt, title, desc, btn, cta);
+    return obj;
+  }
+
+  buildSocialsCard(x, y, w, h) {
+    const accent = ROOM_COLORS.sage;
+    const obj = this.makeInteractiveCard(x, y, w, h, accent, () =>
+      this.inspectSocials(),
+    );
+    const c = obj.container;
+
+    const head = new Text({
+      text: "SOCIAL CHANNELS",
+      style: {
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 12.5,
+        fontWeight: "700",
+        fill: accent,
+        letterSpacing: 1.6,
+      },
+    });
+    head.position.set(-w / 2 + 28, -h / 2 + 28);
+
+    const sub = new Text({
+      text: "Find me online",
+      style: {
+        fontFamily: ROOM_FONTS.serif,
+        fontSize: 21,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
+      },
+    });
+    sub.position.set(-w / 2 + 28, -h / 2 + 52);
+
+    const sep = new Graphics()
+      .moveTo(-w / 2 + 28, -h / 2 + 90)
+      .lineTo(w / 2 - 28, -h / 2 + 90)
+      .stroke({ width: 1, color: ROOM_COLORS.textPrimary, alpha: 0.1 });
+
+    c.addChild(head, sub, sep);
+
+    let sy = -h / 2 + 114;
+    this.socials.forEach((soc) => {
+      const row = new Container();
+      row.position.set(-w / 2 + 28, sy);
+      row.eventMode = "static";
+      row.cursor = "pointer";
+
+      const boxW = w - 56;
+      const boxH = 82;
+      const box = new Graphics()
+        .roundRect(0, 0, boxW, boxH, 12)
+        .fill({ color: 0x101526, alpha: 0.86 })
+        .stroke({ width: 1, color: accent, alpha: 0.35 });
+
+      const name = new Text({
+        text: soc.name,
+        style: {
+          fontFamily: ROOM_FONTS.serif,
+          fontSize: 19,
+          fontWeight: "600",
+          fill: ROOM_COLORS.textPrimary,
+        },
+      });
+      name.position.set(18, 16);
+
+      const handle = new Text({
+        text: soc.handle,
+        style: {
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 13,
+          fill: accent,
+        },
+      });
+      handle.position.set(18, 46);
+
+      const arrow = new Text({
+        text: "↗",
+        style: {
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 18,
+          fontWeight: "700",
+          fill: ROOM_COLORS.textMuted,
+        },
+      });
+      arrow.anchor.set(1, 0.5);
+      arrow.position.set(boxW - 18, boxH / 2);
+
+      row.addChild(box, name, handle, arrow);
+      row.on("pointerover", () => {
+        box
+          .clear()
+          .roundRect(0, 0, boxW, boxH, 12)
+          .fill({ color: 0x1d2642, alpha: 0.96 })
+          .stroke({ width: 1.5, color: accent });
+        arrow.style.fill = accent;
+      });
+      row.on("pointerout", () => {
+        box
+          .clear()
+          .roundRect(0, 0, boxW, boxH, 12)
+          .fill({ color: 0x101526, alpha: 0.86 })
+          .stroke({ width: 1, color: accent, alpha: 0.35 });
+        arrow.style.fill = ROOM_COLORS.textMuted;
+      });
+      row.on("pointertap", (e) => {
+        e.stopPropagation();
+        if (soc.url) window.open(soc.url, "_blank", "noopener,noreferrer");
+      });
+
+      c.addChild(row);
+      sy += boxH + 14;
+    });
+
+    const cta = new Text({
+      text: "View profile details  →",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 13.5,
+        fontWeight: "600",
+        fill: accent,
+      },
+    });
+    cta.position.set(-w / 2 + 28, h / 2 - 36);
+    c.addChild(cta);
+
+    return obj;
+  }
+
+  buildToast(rw) {
+    this.toast = new Container();
+    this.toast.alpha = 0;
+    this.toast.visible = false;
+    this.toast.position.set(rw / 2, this.roomHeight - 86);
+
+    this.toastBg = new Graphics();
+    this.toastTxt = new Text({
+      text: "",
+      style: {
+        fontFamily: ROOM_FONTS.mono,
+        fontSize: 13,
+        fontWeight: "600",
+        fill: ROOM_COLORS.textPrimary,
+      },
+    });
+    this.toastTxt.anchor.set(0.5);
+    this.toast.addChild(this.toastBg, this.toastTxt);
+    this.uiLayer.addChild(this.toast);
+    this.toastTimer = 0;
+  }
+
+  showToast(message) {
+    if (!this.toast) return;
+    this.toastTxt.text = message;
+    const w = Math.max(200, this.toastTxt.width + 44);
+    this.toastBg
+      .clear()
+      .roundRect(-w / 2, -20, w, 40, 20)
+      .fill({ color: ROOM_COLORS.surfaceHover, alpha: 0.96 })
+      .stroke({ width: 1.4, color: ROOM_COLORS.sage, alpha: 0.8 });
+    this.toast.visible = true;
+    this.toast.alpha = 1;
+    this.toastTimer = 2.4;
   }
 
   copyToClipboard(text, message) {
     if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
     }
-    if (typeof window !== "undefined" && window.alert) {
-      window.alert(message);
-    }
+    this.showToast(message || "Copied to clipboard");
+  }
+
+  inspectDirectContact() {
+    const c = new Container();
+    const rows = [
+      {
+        label: "Email",
+        value: this.contact.email || "gauravsingh02195@gmail.com",
+      },
+      { label: "Phone", value: this.contact.phone || "+91 6388474535" },
+      { label: "Location", value: this.contact.location || "India" },
+    ];
+
+    let ry = 0;
+    rows.forEach((r) => {
+      const lbl = new Text({
+        text: r.label.toUpperCase(),
+        style: {
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 11.5,
+          fontWeight: "700",
+          fill: ROOM_COLORS.coral,
+          letterSpacing: 1.2,
+        },
+      });
+      lbl.position.set(0, ry);
+
+      const val = new Text({
+        text: r.value,
+        style: {
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 17,
+          fontWeight: "600",
+          fill: ROOM_COLORS.textPrimary,
+        },
+      });
+      val.position.set(0, ry + 20);
+
+      c.addChild(lbl, val);
+      ry += 62;
+    });
+
+    const copyBtn = new Container();
+    copyBtn.position.set(0, ry + 12);
+    copyBtn.eventMode = "static";
+    copyBtn.cursor = "pointer";
+    copyBtn.addChild(
+      new Graphics().roundRect(0, 0, 210, 42, 21).fill(ROOM_COLORS.coral),
+    );
+    const bTxt = new Text({
+      text: "Copy Email Address",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 14,
+        fontWeight: "700",
+        fill: 0x101526,
+      },
+    });
+    bTxt.anchor.set(0.5);
+    bTxt.position.set(105, 21);
+    copyBtn.addChild(bTxt);
+    copyBtn.on("pointertap", () => {
+      this.copyToClipboard(
+        this.contact.email || "gauravsingh02195@gmail.com",
+        `Copied ${this.contact.email || "email"}`,
+      );
+    });
+    c.addChild(copyBtn);
+
+    this.showInspector({
+      title: "Direct Contact",
+      icon: "",
+      color: ROOM_COLORS.coral,
+      width: 680,
+      content: c,
+    });
+  }
+
+  inspectCollaboration() {
+    const c = new Container();
+    const msg = new Text({
+      text: "Always happy to chat about Unity games, interactive PixiJS experiences, Electron desktop apps, or full-stack web builds.\n\nIf you have a project idea, freelance opportunity, or full-time role in mind, reach out via email or LinkedIn.",
+      style: {
+        fontFamily: ROOM_FONTS.sans,
+        fontSize: 15.5,
+        fill: ROOM_COLORS.textSecondary,
+        lineHeight: 24,
+        wordWrap: true,
+        wordWrapWidth: 620,
+      },
+    });
+    c.addChild(msg);
+
+    this.showInspector({
+      title: "Let's Collaborate",
+      icon: "",
+      color: ROOM_COLORS.amber,
+      width: 700,
+      content: c,
+    });
+  }
+
+  inspectSocials() {
+    const c = new Container();
+    let sy = 0;
+
+    this.socials.forEach((soc) => {
+      const row = new Container();
+      row.position.set(0, sy);
+      row.eventMode = "static";
+      row.cursor = "pointer";
+
+      const box = new Graphics()
+        .roundRect(0, 0, 620, 68, 12)
+        .fill({ color: 0x101526, alpha: 0.9 })
+        .stroke({ width: 1.2, color: ROOM_COLORS.sage, alpha: 0.45 });
+
+      const title = new Text({
+        text: `${soc.name}  —  ${soc.handle}`,
+        style: {
+          fontFamily: ROOM_FONTS.sans,
+          fontSize: 16,
+          fontWeight: "700",
+          fill: ROOM_COLORS.textPrimary,
+        },
+      });
+      title.position.set(20, 22);
+
+      const openTxt = new Text({
+        text: "Open  ↗",
+        style: {
+          fontFamily: ROOM_FONTS.mono,
+          fontSize: 13,
+          fontWeight: "700",
+          fill: ROOM_COLORS.sage,
+        },
+      });
+      openTxt.anchor.set(1, 0.5);
+      openTxt.position.set(598, 34);
+
+      row.addChild(box, title, openTxt);
+      row.on("pointertap", () => {
+        if (soc.url) window.open(soc.url, "_blank", "noopener,noreferrer");
+      });
+      c.addChild(row);
+      sy += 82;
+    });
+
+    this.showInspector({
+      title: "Social Profiles",
+      icon: "",
+      color: ROOM_COLORS.sage,
+      width: 700,
+      content: c,
+    });
   }
 
   update(delta) {
@@ -1069,33 +862,54 @@ export class ContactRoom extends Room {
     super.update(delta);
     if (this.destroyed || this.isClosing) return;
 
+    const dt = (delta || 1) * 0.016;
+    const t = performance.now() * 0.001;
+
     if (this.shaderFilter?.resources?.filterUniforms?.uniforms) {
-      this.shaderFilter.resources.filterUniforms.uniforms.uTime =
-        performance.now() * 0.001;
+      this.shaderFilter.resources.filterUniforms.uniforms.uTime = t;
     }
 
-    // Animate contact cards spring physics
-    if (this.contactCards && this.contactCards.length) {
-      const dt = (delta || 1) * 0.016;
-      this.contactCards.forEach((c) => {
-        if (c && c.spring && c.container && !c.container.destroyed) {
-          const s = c.spring.update(dt);
-          c.container.scale.set(s);
-        }
-      });
+    this.contactCards.forEach((c) => {
+      if (c?.spring && c.container && !c.container.destroyed) {
+        const s = c.spring.update(dt);
+        c.container.scale.set(s);
+      }
+    });
+
+    // Twinkling stars
+    for (let i = 0; i < this.stars.length; i++) {
+      const s = this.stars[i];
+      s.alpha = s.baseAlpha * (0.55 + 0.45 * Math.sin(t * 1.4 + s.phase));
     }
 
-    // Animate coffee steam
-    if (this.steamPuffs) {
-      for (const puff of this.steamPuffs) {
-        puff.y -= puff.vy * delta;
-        puff.x += puff.vx * delta;
-        puff.alpha -= 0.006 * delta;
+    // Warm breathing fairy string lights
+    for (let i = 0; i < this.fairyGlows.length; i++) {
+      const g = this.fairyGlows[i];
+      g.alpha = 0.78 + 0.22 * Math.sin(t * 1.9 + g.phase);
+    }
 
-        if (puff.y < -35 || puff.alpha <= 0) {
-          puff.x = (Math.random() - 0.5) * 4;
-          puff.y = 0;
-          puff.alpha = 0.35;
+    // Rising coffee steam puffs
+    for (let i = 0; i < this.steamPuffs.length; i++) {
+      const puff = this.steamPuffs[i];
+      puff.y -= puff.vy * (delta || 1);
+      puff.x += puff.vx * (delta || 1);
+      puff.alpha -= 0.004 * (delta || 1);
+
+      if (puff.y < -42 || puff.alpha <= 0.01) {
+        puff.x = (Math.random() - 0.5) * 6;
+        puff.y = 0;
+        puff.alpha = 0.28;
+      }
+    }
+
+    // Auto-fade non-blocking toast pill
+    if (this.toast && this.toast.visible) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) {
+        this.toast.alpha -= 0.08 * (delta || 1);
+        if (this.toast.alpha <= 0.02) {
+          this.toast.alpha = 0;
+          this.toast.visible = false;
         }
       }
     }

@@ -1,5 +1,25 @@
-import { Container, Graphics, Text, Rectangle } from "pixi.js";
+import { Container, FillGradient, Graphics, Text, Rectangle } from "pixi.js";
 import { Spring } from "../utils/Juice";
+
+export const ROOM_COLORS = {
+  bgDeep: 0x101526,
+  bgTinted: 0x13192d,
+  surface: 0x171e33,
+  surfaceHover: 0x1e2742,
+  amber: 0xf5a962,
+  coral: 0xe87d72,
+  sage: 0x6cc4a1,
+  lavender: 0xb497ff,
+  textPrimary: 0xf4ede4,
+  textSecondary: 0xcdc2d8,
+  textMuted: 0xa99fc4,
+};
+
+export const ROOM_FONTS = {
+  serif: "Fraunces, Outfit, Georgia, serif",
+  sans: "Plus Jakarta Sans, system-ui, -apple-system, sans-serif",
+  mono: "JetBrains Mono, Outfit, monospace",
+};
 
 export class Room extends Container {
   constructor(app, options = {}) {
@@ -39,10 +59,10 @@ export class Room extends Container {
   buildBase() {
     this.eventMode = "static";
 
-    // 1. Dark Backdrop Vignette
+    // 1. Warm Twilight Backdrop
     this.backdrop = new Graphics()
       .rect(0, 0, this.screenWidth, this.screenHeight)
-      .fill(0x060810);
+      .fill(0x101526);
     this.addChild(this.backdrop);
 
     // 2. Main Room Stage Container
@@ -79,35 +99,39 @@ export class Room extends Container {
 
   createRoomHUD() {
     this.hudContainer = new Container();
-    this.hudContainer.position.set(24, 20);
-
-    const hudBg = new Graphics()
-      .roundRect(0, 0, 480, 64, 12)
-      .fill({ color: 0x090c16, alpha: 0.94 })
-      .stroke({ width: 2, color: this.accentColor, alpha: 0.85 });
+    this.hudContainer.position.set(36, 76);
 
     const titleTxt = new Text({
       text: this.roomTitle.toUpperCase(),
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 17.5,
-        fontWeight: "900",
-        fill: 0xffffff,
-        letterSpacing: 1.2,
+        fontFamily: "Fraunces, Outfit, Georgia, serif",
+        fontSize: 18,
+        fontWeight: "700",
+        fill: 0xf4ede4,
+        letterSpacing: 1,
       },
     });
-    titleTxt.position.set(20, 11);
+    titleTxt.position.set(22, 10);
 
     const hintTxt = new Text({
-      text: "Click any object to inspect details",
+      text: "Select any card or object for details",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 13.5,
-        fontWeight: "bold",
-        fill: this.accentColor,
+        fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
+        fontSize: 12.5,
+        fontWeight: "500",
+        fill: 0xf5a962,
       },
     });
-    hintTxt.position.set(20, 36);
+    hintTxt.position.set(22, 36);
+
+    const hudW = Math.min(
+      560,
+      Math.max(320, Math.max(titleTxt.width, hintTxt.width) + 46),
+    );
+    const hudBg = new Graphics()
+      .roundRect(0, 0, hudW, 62, 16)
+      .fill({ color: 0x101526, alpha: 0.92 })
+      .stroke({ width: 1.5, color: 0xf5a962, alpha: 0.45 });
 
     this.hudContainer.addChild(hudBg, titleTxt, hintTxt);
     this.uiLayer.addChild(this.hudContainer);
@@ -115,51 +139,51 @@ export class Room extends Container {
 
   createExitControls() {
     this.exitBtn = new Container();
-    this.exitBtn.position.set(this.roomWidth - 175, 20);
+    this.exitBtn.position.set(this.roomWidth - 190, 82);
     this.exitBtn.eventMode = "static";
     this.exitBtn.cursor = "pointer";
-    this.exitBtn.hitArea = new Rectangle(0, 0, 155, 56);
+    this.exitBtn.hitArea = new Rectangle(0, 0, 154, 48);
 
     this.exitSpring = new Spring(1.0, 240, 14);
 
     const exitBg = new Graphics()
-      .roundRect(0, 0, 155, 56, 12)
-      .fill({ color: 0x1a1218, alpha: 0.94 })
-      .stroke({ width: 2, color: 0xef4444, alpha: 0.9 });
+      .roundRect(0, 0, 154, 48, 24)
+      .fill({ color: 0x171e33, alpha: 0.92 })
+      .stroke({ width: 1.6, color: 0xe87d72, alpha: 0.8 });
 
     const exitTxt = new Text({
-      text: "EXIT [ESC]",
+      text: "Exit  ·  Esc",
       style: {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 15,
-        fontWeight: "900",
-        fill: 0xff8fa3,
-        letterSpacing: 1,
+        fontFamily: "Plus Jakarta Sans, system-ui, sans-serif",
+        fontSize: 13.5,
+        fontWeight: "700",
+        fill: 0xf4ede4,
+        letterSpacing: 0.4,
       },
     });
     exitTxt.anchor.set(0.5);
-    exitTxt.position.set(77.5, 28);
+    exitTxt.position.set(77, 24);
 
     this.exitBtn.addChild(exitBg, exitTxt);
 
     this.exitBtn.on("pointerover", () => {
-      this.exitSpring.target = 1.08;
+      this.exitSpring.target = 1.06;
       exitBg
         .clear()
-        .roundRect(0, 0, 155, 56, 12)
-        .fill(0xef4444)
-        .stroke({ width: 2, color: 0xffffff });
-      exitTxt.style.fill = 0xffffff;
+        .roundRect(0, 0, 154, 48, 24)
+        .fill(0xe87d72)
+        .stroke({ width: 1.6, color: 0xf4ede4 });
+      exitTxt.style.fill = 0x16131f;
     });
 
     this.exitBtn.on("pointerout", () => {
       this.exitSpring.target = 1.0;
       exitBg
         .clear()
-        .roundRect(0, 0, 155, 56, 12)
-        .fill({ color: 0x1a1218, alpha: 0.94 })
-        .stroke({ width: 2, color: 0xef4444, alpha: 0.9 });
-      exitTxt.style.fill = 0xff8fa3;
+        .roundRect(0, 0, 154, 48, 24)
+        .fill({ color: 0x171e33, alpha: 0.92 })
+        .stroke({ width: 1.6, color: 0xe87d72, alpha: 0.8 });
+      exitTxt.style.fill = 0xf4ede4;
     });
 
     this.exitBtn.on("pointerdown", () => {
@@ -178,6 +202,45 @@ export class Room extends Container {
   }
 
   buildRoom() {}
+
+  // Shared helper: smooth native FillGradient rectangle (no banding)
+  createSmoothGradientRect(x, y, w, h, colorStops) {
+    const grad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+    colorStops.forEach(([offset, color]) => {
+      grad.addColorStop(offset, color);
+    });
+    return new Graphics().rect(x, y, w, h).fill(grad);
+  }
+
+  // Shared helper: soft layered glow orb
+  createGlowOrb(x, y, radius, color = ROOM_COLORS.amber, alpha = 0.2) {
+    const g = new Graphics();
+    g.circle(x, y, radius).fill({ color, alpha: alpha * 0.28 });
+    g.circle(x, y, radius * 0.65).fill({ color, alpha: alpha * 0.55 });
+    g.circle(x, y, radius * 0.34).fill({ color, alpha });
+    return g;
+  }
+
+  // Shared helper: elevated dusk glass card frame
+  createDuskCard(w, h, accent = ROOM_COLORS.amber, radius = 16) {
+    const c = new Container();
+    const shadow = new Graphics()
+      .roundRect(-w / 2 + 6, -h / 2 + 10, w, h, radius)
+      .fill({ color: 0x060812, alpha: 0.52 });
+    const body = new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, radius)
+      .fill({ color: ROOM_COLORS.surface, alpha: 0.94 })
+      .stroke({ width: 1.5, color: accent, alpha: 0.52 });
+    const topBar = new Graphics()
+      .roundRect(-w / 2 + 24, -h / 2, Math.max(24, w - 48), 3, 2)
+      .fill({ color: accent, alpha: 0.9 });
+    c.addChild(shadow, body, topBar);
+    return c;
+  }
 
   // Helper: Register an interactive prop / furniture with hover indicator & inspector
   addInteractiveProp(options) {
@@ -200,22 +263,22 @@ export class Room extends Container {
     const bTxt = new Text({
       text: options.label ?? "INSPECT",
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 14,
-        fontWeight: "900",
-        fill: options.color ?? this.accentColor,
-        letterSpacing: 0.8,
+        fontFamily: "JetBrains Mono, Outfit, sans-serif",
+        fontSize: 12.5,
+        fontWeight: "700",
+        fill: 0xf4ede4,
+        letterSpacing: 1,
       },
     });
     bTxt.anchor.set(0.5);
 
-    const badgeW = Math.max(140, bTxt.width + 32);
-    const badgeH = 38;
+    const badgeW = Math.max(132, bTxt.width + 34);
+    const badgeH = 34;
 
     const badgeBg = new Graphics()
-      .roundRect(-badgeW / 2, -badgeH / 2, badgeW, badgeH, 10)
-      .fill({ color: 0x090c16, alpha: 0.95 })
-      .stroke({ width: 2, color: options.color ?? this.accentColor });
+      .roundRect(-badgeW / 2, -badgeH / 2, badgeW, badgeH, 17)
+      .fill({ color: 0x101526, alpha: 0.92 })
+      .stroke({ width: 1.6, color: options.color ?? 0xf5a962, alpha: 0.85 });
 
     badge.addChild(badgeBg, bTxt);
     propCont.addChild(badge);
@@ -249,12 +312,22 @@ export class Room extends Container {
     return propCont;
   }
 
-  // Show a floating inspector card — automatically sized to fit all content cleanly
+  // Show a floating inspector card — with dim scrim for figure-ground clarity
   showInspector(options) {
     if (this.activeInspector) {
-      this.uiLayer.removeChild(this.activeInspector);
-      this.activeInspector = null;
+      this.closeInspector();
     }
+
+    // Dim scrim behind inspector so text stays crystal clear (click outside to close)
+    this.inspectorScrim = new Graphics()
+      .rect(0, 0, this.roomWidth, this.roomHeight)
+      .fill({ color: 0x060914, alpha: 0.68 });
+    this.inspectorScrim.eventMode = "static";
+    this.inspectorScrim.cursor = "pointer";
+    this.inspectorScrim.on("pointertap", () => {
+      this.closeInspector();
+    });
+    this.uiLayer.addChild(this.inspectorScrim);
 
     const insp = new Container();
     const inspW = Math.min(this.roomWidth - 60, options.width ?? 780);
@@ -290,19 +363,19 @@ export class Room extends Container {
 
     // Shadow
     const shadow = new Graphics()
-      .roundRect(10, 14, inspW, inspH, 16)
-      .fill({ color: 0x000000, alpha: 0.8 });
+      .roundRect(10, 14, inspW, inspH, 20)
+      .fill({ color: 0x070914, alpha: 0.72 });
 
     // Body
     const bg = new Graphics()
-      .roundRect(0, 0, inspW, inspH, 16)
-      .fill(0x0e1322)
-      .stroke({ width: 2.5, color: options.color ?? this.accentColor });
+      .roundRect(0, 0, inspW, inspH, 20)
+      .fill(0x171e33)
+      .stroke({ width: 1.6, color: 0xf5a962, alpha: 0.48 });
 
-    // Top Stripe
+    // Top warm accent stripe
     const stripe = new Graphics()
-      .roundRect(0, 0, inspW, 6, 3)
-      .fill(options.color ?? this.accentColor);
+      .roundRect(24, 0, inspW - 48, 3, 2)
+      .fill(options.color ?? 0xf5a962);
 
     insp.addChild(shadow, bg, stripe);
 
@@ -320,33 +393,50 @@ export class Room extends Container {
     const titleTxt = new Text({
       text: options.title ?? "Inspection Dossier",
       style: {
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        fontFamily: "Fraunces, Outfit, Georgia, serif",
         fontSize: 22,
-        fontWeight: "900",
-        fill: 0xffffff,
+        fontWeight: "600",
+        fill: 0xf4ede4,
       },
     });
     titleTxt.position.set(hasIcon ? 64 : 26, 20);
     insp.addChild(titleTxt);
 
-    // Close '✕' button
+    // Close '✕' button (comfortable 44x44 touch target)
     const closeBtn = new Container();
     closeBtn.position.set(inspW - 36, 32);
     closeBtn.eventMode = "static";
     closeBtn.cursor = "pointer";
+    closeBtn.hitArea = new Rectangle(-22, -22, 44, 44);
 
     const cBg = new Graphics()
-      .circle(0, 0, 19)
-      .fill(0x1a2336)
-      .stroke({ width: 1.5, color: 0x475569 });
+      .circle(0, 0, 20)
+      .fill({ color: 0xf4ede4, alpha: 0.08 })
+      .stroke({ width: 1.4, color: 0xf4ede4, alpha: 0.24 });
 
     const cTxt = new Text({
       text: "✕",
-      style: { fontSize: 16, fontWeight: "bold", fill: 0xffffff },
+      style: { fontSize: 15, fontWeight: "bold", fill: 0xf4ede4 },
     });
     cTxt.anchor.set(0.5);
 
     closeBtn.addChild(cBg, cTxt);
+    closeBtn.on("pointerover", () => {
+      cBg
+        .clear()
+        .circle(0, 0, 20)
+        .fill(0xe87d72)
+        .stroke({ width: 1.4, color: 0xf4ede4 });
+      cTxt.style.fill = 0x101526;
+    });
+    closeBtn.on("pointerout", () => {
+      cBg
+        .clear()
+        .circle(0, 0, 20)
+        .fill({ color: 0xf4ede4, alpha: 0.08 })
+        .stroke({ width: 1.4, color: 0xf4ede4, alpha: 0.24 });
+      cTxt.style.fill = 0xf4ede4;
+    });
     closeBtn.on("pointertap", () => {
       this.closeInspector();
     });
@@ -355,9 +445,9 @@ export class Room extends Container {
 
     // Separator line
     const sep = new Graphics()
-      .moveTo(20, 54)
-      .lineTo(inspW - 20, 54)
-      .stroke({ width: 1.5, color: 0x222e44 });
+      .moveTo(24, 56)
+      .lineTo(inspW - 24, 56)
+      .stroke({ width: 1, color: 0xf4ede4, alpha: 0.12 });
     insp.addChild(sep);
 
     insp.addChild(content);
@@ -368,6 +458,11 @@ export class Room extends Container {
   }
 
   closeInspector() {
+    if (this.inspectorScrim) {
+      this.uiLayer.removeChild(this.inspectorScrim);
+      this.inspectorScrim.destroy();
+      this.inspectorScrim = null;
+    }
     if (this.activeInspector) {
       this.uiLayer.removeChild(this.activeInspector);
       this.activeInspector = null;

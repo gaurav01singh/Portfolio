@@ -7,8 +7,8 @@ import { createExperienceShader } from "../utils/RoomShaders";
 export class ExperienceRoom extends Room {
   constructor(app) {
     super(app, {
-      accentColor: PORTFOLIO.experience.accentColor ?? 0x0ea5e9,
-      title: "Coastal Voyage · Career & Milestones",
+      accentColor: PORTFOLIO.experience.accentColor ?? 0xf5a962,
+      title: "Experience · Coastal Pier",
       type: "Beach",
       icon: "",
     });
@@ -37,32 +37,16 @@ export class ExperienceRoom extends Room {
     }
 
     // ============================================
-    // 1. TROPICAL SKY GRADIENT & SUN
+    // 1. SUNSET COASTAL SKY & GOLDEN HORIZON
     // ============================================
-    const skyGfx = new Graphics();
     const horizonY = floorY * 0.48;
-
-    const skyStops = [
-      { y: 0, color: 0x0369a1 },
-      { y: horizonY * 0.3, color: 0x0284c7 },
-      { y: horizonY * 0.6, color: 0x38bdf8 },
-      { y: horizonY * 0.85, color: 0x7dd3fc },
-      { y: horizonY, color: 0xfef08a },
-    ];
-
-    for (let i = 0; i < skyStops.length - 1; i++) {
-      const top = skyStops[i];
-      const bot = skyStops[i + 1];
-      const bandH = bot.y - top.y;
-      const subSteps = 6;
-      for (let s = 0; s < subSteps; s++) {
-        const t = s / subSteps;
-        const cy = top.y + t * bandH;
-        const ch = bandH / subSteps + 1;
-        const color = this.interpolateColor(top.color, bot.color, t);
-        skyGfx.rect(0, cy, rw, ch).fill(color);
-      }
-    }
+    const skyGfx = this.createSmoothGradientRect(0, 0, rw, horizonY + 4, [
+      [0, "#101526"],
+      [0.3, "#21264b"],
+      [0.58, "#4c3663"],
+      [0.82, "#a85d53"],
+      [1, "#f0a36e"],
+    ]);
     this.backgroundLayer.addChild(skyGfx);
 
     // Radiant Golden Sun
@@ -72,10 +56,10 @@ export class ExperienceRoom extends Room {
     sunContainer.position.set(sunX, sunY);
 
     const sunHalo = new Graphics();
-    sunHalo.circle(0, 0, 85).fill({ color: 0xfef08a, alpha: 0.12 });
-    sunHalo.circle(0, 0, 56).fill({ color: 0xfef08a, alpha: 0.22 });
-    sunHalo.circle(0, 0, 36).fill({ color: 0xffedd5, alpha: 0.4 });
-    sunHalo.circle(0, 0, 22).fill(0xffffff);
+    sunHalo.circle(0, 0, 100).fill({ color: 0xf5a962, alpha: 0.1 });
+    sunHalo.circle(0, 0, 66).fill({ color: 0xfbe3b5, alpha: 0.18 });
+    sunHalo.circle(0, 0, 40).fill({ color: 0xffe8c2, alpha: 0.34 });
+    sunHalo.circle(0, 0, 26).fill(0xfff1d6);
 
     sunContainer.addChild(sunHalo);
     this.backgroundLayer.addChild(sunContainer);
@@ -116,31 +100,27 @@ export class ExperienceRoom extends Room {
     // ============================================
     // 2. OCEAN WATER, WAVES & SUN SHIMMER
     // ============================================
-    const oceanGfx = new Graphics();
+    // Smooth Dusk Ocean Water Gradient
+    const oceanGfx = this.createSmoothGradientRect(
+      0,
+      horizonY,
+      rw,
+      floorY - horizonY + 2,
+      [
+        [0, "#3b3054"],
+        [0.24, "#243054"],
+        [0.58, "#182d4d"],
+        [1, "#1e4054"],
+      ],
+    );
+    // Warm golden horizon reflection strip
+    const shimmerStrip = new Graphics();
+    shimmerStrip
+      .rect(0, horizonY, rw, 22)
+      .fill({ color: 0xf5a962, alpha: 0.16 });
+    oceanGfx.addChild(shimmerStrip);
 
-    // Ocean Gradient Bands
-    const oceanStops = [
-      { y: horizonY, color: 0x0284c7 },
-      { y: horizonY + (floorY - horizonY) * 0.35, color: 0x0ea5e9 },
-      { y: horizonY + (floorY - horizonY) * 0.7, color: 0x06b6d4 },
-      { y: floorY, color: 0x2dd4bf },
-    ];
-
-    for (let i = 0; i < oceanStops.length - 1; i++) {
-      const top = oceanStops[i];
-      const bot = oceanStops[i + 1];
-      const bandH = bot.y - top.y;
-      const subSteps = 6;
-      for (let s = 0; s < subSteps; s++) {
-        const t = s / subSteps;
-        const cy = top.y + t * bandH;
-        const ch = bandH / subSteps + 1;
-        const color = this.interpolateColor(top.color, bot.color, t);
-        oceanGfx.rect(0, cy, rw, ch).fill(color);
-      }
-    }
-
-    // Sun reflection light path on ocean
+    // Warm sunset reflection light path on dusk ocean
     const sunBeamW = 90;
     oceanGfx
       .moveTo(sunX - 10, horizonY)
@@ -148,7 +128,7 @@ export class ExperienceRoom extends Room {
       .lineTo(sunX + sunBeamW, floorY)
       .lineTo(sunX - sunBeamW, floorY)
       .closePath()
-      .fill({ color: 0xffedd5, alpha: 0.16 });
+      .fill({ color: 0xf5a962, alpha: 0.14 });
 
     this.backgroundLayer.addChild(oceanGfx);
 
@@ -321,7 +301,7 @@ export class ExperienceRoom extends Room {
     const rowGap = 32;
 
     const startX = (rw - gridW) / 2 + stationW / 2;
-    const startY = 88 + stationH / 2;
+    const startY = 186 + stationH / 2;
 
     // Golden Nautical Route Spine Connector
     this.gridBusGraphics = new Graphics();
